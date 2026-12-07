@@ -385,6 +385,8 @@
     .qty-btn:disabled { opacity: 0.25; cursor: default; pointer-events: none; }
     .qty-num { font-size: 18px; font-weight: 700; color: #333; min-width: 24px; text-align: center; }
     .qty-unit-hint { font-size: 11px; font-weight: 400; color: #aaa; }
+    .item-note { font-size: 11px; font-weight: 400; color: #B09070; margin-top: 2px; }
+    .ocr-item-note { display: block; font-size: 11px; font-weight: 400; color: #B09070; }
     .qty-remaining {
       font-size: 12px;
       font-weight: 700;
@@ -1792,8 +1794,9 @@
         ocrParsed.innerHTML = metaRows + currentParsedResult.items
           .map(it => {
             const qtyBadge = it.quantity > 1 ? ` <small>×${it.quantity}</small>` : '';
+            const noteHtml = it.note ? `<span class="ocr-item-note">${esc(it.note)}</span>` : '';
             return `<div class="ocr-parsed-item">`
-              + `<span>${esc(it.name)}${qtyBadge}</span>`
+              + `<span>${esc(it.name)}${qtyBadge}${noteHtml}</span>`
               + `<span>¥${it.price.toLocaleString()}</span>`
               + `</div>`;
           })
@@ -1815,6 +1818,7 @@
               id: Date.now() + (Math.random() * 1000 | 0),
               name: it.name, price: it.price,
               quantity: it.quantity || 1, unitPrice: it.unitPrice || null,
+              note: it.note || null,
               checked, qty, fromReceipt: true, splitAll: false, useQtyMode: false,
             };
             items.push(newItem);
@@ -2038,7 +2042,8 @@
 
   // 転記ブロック列から商品リストを計算する（割引適用はここでのみ行う）
   // blocks: [{type:'item'|'discount'|'other', code, name, quantity, unitPrice, amount, tax}]
-  // 戻り値 items: [{name, code, quantity, unitPrice, price(割引適用後), tax}]
+  // 戻り値 items: [{name, code, quantity, unitPrice, price(割引適用後), tax, note?}]
+  // note は任意フィールド。B2G1F グループ割引が適用された商品にのみ付く（表示用の理由注釈）
   function computeCostcoItems(blocks) {
     const items = [];
     const b2g1fDiscounts = [];
@@ -2078,6 +2083,10 @@
       const rem = d.amount - share * group.length;
       group.forEach(it => { it.price -= share; });
       group[group.length - 1].price -= rem;
+      // 表示価格がレシート記載価格と異なる理由を利用者に伝える注釈。
+      // 端数を最後の1件に寄せた場合も、この文面で説明がつく（文面は変えない）
+      const note = `無料分の割引を${group.length}つで均等に分けています`;
+      group.forEach(it => { it.note = note; });
     }
     return items;
   }
@@ -2162,6 +2171,7 @@ ${text}`;
         quantity: it.quantity,
         unitPrice: it.quantity > 1 ? it.unitPrice : null,
         tax: it.tax,
+        note: it.note || null,
       }))
       .filter(it => it.name && it.price > 0);
     const validation = validateCostcoTotals(items, meta);
@@ -2636,10 +2646,14 @@ ${text}`;
              onblur="saveEdit(${item.id},'price',this.value)"></span>`
         : `<span class="item-price-badge${item.fromReceipt ? ' editable-field' : ''}"${item.fromReceipt ? ` onclick="event.stopPropagation();startEdit(${item.id},'price')"` : ''}>${priceBadge}${item.fromReceipt ? '<span class="edit-icon">✎</span>' : ''}</span>`;
 
+      // B2G1F等の理由注釈（任意フィールド。無い商品では何も出さない）
+      const noteHtml = item.note ? `<div class="item-note">${esc(item.note)}</div>` : '';
+
       return `<div class="item-card open">`
         + `<div class="item-top">`
         +   `<div>`
         +     nameHtml
+        +     noteHtml
         +     badgeHtml
         +   `</div>`
         + `</div>`
@@ -2790,7 +2804,7 @@ ${text}`;
       date: new Date().toISOString(),
       storeName: result.storeName || '',
       totalAmount: result.totalAmount || 0,
-      items: result.items.map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1 })),
+      items: result.items.map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null })),
     });
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_MAX)));
   }
@@ -2879,6 +2893,7 @@ ${text}`;
         id: Date.now() + (Math.random() * 1000 | 0),
         name: it.name, price: it.price,
         quantity: it.quantity || 1, unitPrice: null,
+        note: it.note || null,
         checked, qty, fromReceipt: true, splitAll: false, useQtyMode: false,
       });
     });
