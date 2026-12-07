@@ -2085,7 +2085,7 @@
       group[group.length - 1].price -= rem;
       // 表示価格がレシート記載価格と異なる理由を利用者に伝える注釈。
       // 端数を最後の1件に寄せた場合も、この文面で説明がつく（文面は変えない）
-      const note = `${group.length}つ購入で1つ無料の割引を${group.length}等分して引いています`;
+      const note = `無料分の割引を${group.length}つで均等に分けています`;
       group.forEach(it => { it.note = note; });
     }
     return items;
