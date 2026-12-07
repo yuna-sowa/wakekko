@@ -1837,6 +1837,157 @@
   }
 
   /**
+   * Claude API にプロンプトを送り、応答テキスト（JSON文字列）を返す。
+   */
+  async function requestReceiptJson(prompt, claudeKey) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': claudeKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 8192,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err?.error?.message ?? `HTTP ${res.status}`;
+      throw new Error(`Claude API エラー: ${msg}`);
+    }
+
+    const data = await res.json();
+    return data?.content?.[0]?.text ?? '';
+  }
+
+  /**
+   * Claude の応答テキストからレシートJSONを取り出してパースする。
+   * コードフェンスや前後の説明文を取り除き、途中で切れた・一部が壊れた
+   * JSONでも可能な範囲で復旧する。復旧できなければ null を返す。
+   */
+  function parseReceiptJson(content) {
+    if (!content) return null;
+    let s = String(content).replace(/```(?:json)?/gi, ' ');
+    const start = s.indexOf('{');
+    if (start === -1) return null;
+    s = s.slice(start);
+
+    // 1) そのまま（または末尾カンマ除去で）パースを試す
+    const lastBrace = s.lastIndexOf('}');
+    const whole = lastBrace > 0 ? s.slice(0, lastBrace + 1) : s;
+    for (const cand of [whole, s]) {
+      const p = tryParseJson(cand);
+      if (p) return p;
+    }
+
+    // 2) 途中で切れたJSONのサルベージ（最後に完結した要素までで閉じる）
+    const salvaged = salvageTruncatedJson(s);
+    if (salvaged) {
+      const p = tryParseJson(salvaged);
+      if (p) return p;
+    }
+
+    // 3) items 配列の要素ごとに復旧する（途中の要素が壊れている場合）
+    return recoverReceiptItems(s);
+  }
+
+  // JSON.parse を試し、失敗したら末尾カンマを除去してもう一度試す
+  function tryParseJson(s) {
+    try { return JSON.parse(s); } catch (e) { /* 次の方法を試す */ }
+    try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e) { return null; }
+  }
+
+  // 途中で切れたJSONを、最後に完結した要素までの内容で閉じて復旧する
+  function salvageTruncatedJson(s) {
+    const stack = [];
+    let inStr = false, esc = false;
+    let cut = -1, cutStack = null;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{' || ch === '[') { stack.push(ch); continue; }
+      if (ch === '}' || ch === ']') {
+        if (stack.pop() === undefined) break;
+        // 要素が1つ完結した地点を記録する（トップレベルの閉じ括弧は除く）
+        if (stack.length >= 1) { cut = i + 1; cutStack = stack.slice(); }
+      }
+    }
+    if (cut === -1 || !cutStack) return null;
+    let out = s.slice(0, cut);
+    for (let i = cutStack.length - 1; i >= 0; i--) {
+      out += cutStack[i] === '{' ? '}' : ']';
+    }
+    return out;
+  }
+
+  // items 配列の要素を1つずつ取り出して復旧する（配列の途中で壊れている場合用）
+  function recoverReceiptItems(s) {
+    const keyIdx = s.indexOf('"items"');
+    if (keyIdx === -1) return null;
+    const arrStart = s.indexOf('[', keyIdx);
+    if (arrStart === -1) return null;
+
+    const items = [];
+    for (const el of splitTopLevelElements(s, arrStart)) {
+      const p = tryParseJson(el);
+      if (p && typeof p === 'object' && !Array.isArray(p)) items.push(p);
+    }
+    if (items.length === 0) return null;
+
+    let storeName = '';
+    const mName = s.match(/"storeName"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (mName) {
+      try { storeName = JSON.parse('"' + mName[1] + '"'); } catch (e) { storeName = mName[1]; }
+    }
+    let totalAmount = 0;
+    const mTotal = s.match(/"totalAmount"\s*:\s*(\d+)/);
+    if (mTotal) totalAmount = Number(mTotal[1]) || 0;
+
+    return { storeName, totalAmount, items };
+  }
+
+  // arrStart 位置の '[' から始まる配列について、トップレベルの要素を文字列として切り分ける
+  function splitTopLevelElements(s, arrStart) {
+    const elements = [];
+    let depth = 0, inStr = false, esc = false, elemStart = -1;
+    for (let i = arrStart; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{' || ch === '[') {
+        depth++;
+        if (depth === 2 && elemStart === -1) elemStart = i;
+        continue;
+      }
+      if (ch === '}' || ch === ']') {
+        depth--;
+        if (depth === 1 && elemStart !== -1) {
+          elements.push(s.slice(elemStart, i + 1));
+          elemStart = -1;
+        }
+        if (depth === 0) break;
+      }
+    }
+    return elements;
+  }
+
+  /**
    * Claude AI に OCR テキストを渡して商品リストを返す。
    * @param {string} text - Vision API の fullTextAnnotation.text
    * @param {string} claudeKey - Claude API キー
@@ -1869,16 +2020,50 @@
 - 抽出完了後、全商品の最終価格の合計がレシートに記載された税抜き合計額（「税8%対象」の金額）と一致するか確認すること。不一致の場合は割引の紐付けを見直すこと
 
 ## コストコのレシート
-- 価格末尾の \`T\`（10%）または \`E\`（8%）は税区分コードであり金額ではない（例: \`3,188 T\` → ¥3,188）
-- **同名商品の重複排除禁止**：同じ商品名が複数回登場しても1件にまとめず、それぞれ別の購入として抽出すること。ただし \`>>> BOTTOM OF BASKET ITEM COUNT N <<<\` が付いている場合はN個購入を示すので、\`quantity: N, unitPrice: 単価, price: 単価×N\` の形式で1件として返す（例: 単価¥3,188×2個 → \`quantity: 2, unitPrice: 3188, price: 6376\`）
-- **CPNブロックの処理**：\`CPN\` 行を含むブロックはクーポン詳細であり、以下のルールで処理する
-  - CPNブロック内の \`NNN-T\` や \`NNN-E\`（例: \`600-T\`・\`240-T\`・\`300-E\`）はクーポン割引額。直近の商品の元値からこの金額を引いた値が最終価格（元値 − 割引額）
-  - 末尾が \`TPD\` の行（例: \`MERRIES B SELF TPD\`・\`TOILET BRUSH TPD\`）はクーポン名のため **itemsに含めない**
-  - 末尾に \`CPN\` を含む名前（例: \`イトウエンムキチャクロマメCPN\`）はクーポン名のため **itemsに含めない**（前後の商品に割引を適用）
-  - \`*\` 単独行はCPNブロック内の区切り記号のため無視する
+### 基本構造（1商品＝2行セット）
+- 商品は「商品名の行」の直後に「商品コード 数量@ 単価 金額 税区分」の行が続く2行セットで1件とする
+  例:
+  FLOOR CUSHION
+  66517 1@ 3,498 3,498 T
+  → name: FLOOR CUSHION、quantity: 1、unitPrice: 3498、price: 3498
+- 金額はコード行の右端の数字（単価×数量の合計）を使う。価格末尾の \`T\`（10%対象）または \`E\`（8%対象）は税区分コードであり金額ではない（例: \`3,498 T\` → ¥3,498）
+- 商品名行の先頭に \`※\` がある商品は軽減税率8%対象で、金額末尾も \`E\` になる。\`※\` は商品名に含めない
+- 商品名は英語のみ・カタカナのみ・混在のいずれもありうる。コード行の直前の行をそのまま商品名とする
+- **英語のみの商品名も必ず抽出する**：\`MOTIF CAB SVNG\` のような英語だけの名前行でも、その直後に金額がプラスのコード行が続けば必ず商品として抽出すること。英語名だからといって値引き行や見出しと誤認して取りこぼさないこと
+- 商品名行と値引き名行が似ている場合（例: 商品 \`MOTIF CAB SVNG\` と値引き \`MOTIF CAB SVNG TPD\`）は、末尾に \`TPD\`・\`CPN\`・\`IRC\` 等が付いていない方が商品、付いている方が値引き。両方を商品にしたり、両方を値引き扱いにして商品を消したりしないこと
+- \`数字@\` は数量マーカーであり商品名ではない（例: \`1@\`・\`2@\`）。数量が2以上の場合は quantity と unitPrice を返し、price は単価×数量とする
+- **同名商品の重複排除禁止**：同じ商品名・同じコードが複数回登場しても1件にまとめず、それぞれ別の購入として抽出すること
+
+### 値引き行（CPN / TPD / IRC / COUPON）
+- 左端に \`CPN\` とだけ書かれた行の後に続く2行セットは値引き（クーポン）であり、商品ではない
+- 値引き行の金額は \`700-T\` \`300-E\` のように「金額-税区分」の形で書かれ、マイナス金額を意味する
+- 名前が \`TPD\` \`CPN\` \`IRC\` \`COUPON\` \`クーポン\` で終わる行も値引き行（例: \`BABU TPD\` \`LOTION IRC\` \`MINECRAFT ADV CPN\`）。\`*\` 単独行はCPNブロック内の区切り記号のため無視する
+- **値引きは原則として「直前に印刷された商品」に適用する**。値引き後の価格（元値 − 値引き額）をその商品の price とし、値引き行自体は items に含めない
+- ここで「直前の商品」とは、\`CPN\` マーカー行より前に印刷された最後の商品のこと。\`CPN\` 行自体は区切り記号にすぎず、値引きの当て先にはならない。\`CPN\` 行を挟んでいても、その前にある商品へ必ず適用すること
+- **値引きを適用した結果が0円以下になる当て方は絶対に間違い**。値引き額が商品価格より大きい場合、その値引きはその商品のものではないので、当て先を見直すこと（特に \`B2G1F\` を直前の無関係な商品に当てて商品を消してはいけない）
+- 値引き名と商品名が一致しないことが多い（例: \`ホワイトティー TPD\` は直前の \`レノアハピネス\` の値引き、\`BOURSIN IRC\` は直前の \`ブルサン\` の値引き、\`CON FACE TOWEL 8PK\` は直前の \`IMABARI TOWEL 8P\` の値引き）。名前が違っても位置（直前）で紐付けること
+- 例外: 名前に \`B2G1F\` を含む値引き（例: \`JORIO B2G1F\`）は「同じ商品を複数買うと1個無料」の値引き。直前の商品ではなく、名前が対応する同名商品のグループ全体に適用し、値引き額をグループの個数で均等に割り（割り切れない端数は最後の1個に寄せる）、各商品の price から引く
+- \`B2G1F\` を含む行は、金額が商品価格と同じ大きさでも（例: \`1,698-T\`）**絶対に商品として items に入れない**。それは値引きである。対象グループはレシート全体から同じ商品名・同じコードの商品をすべて集めること（グループが離れた場所に分かれていたり、BOTTOM OF BASKET の区間をまたいでいてもよい）。直前にある別商品（例: \`MOTIF CAB SVNG\`）には絶対に適用しない
 - **元値と最終価格の使い分け**：同一商品に \`2,998 2,998 T\`（最終価格）と \`3.988 T\`（割引前元値）の両方がある場合は小さい方の価格（割引後）を使う
-- **除外すべき行**：CPN（単独行）・SUBTOTAL・TOTAL・TAX・IRC・B.O.B・末尾が \`TPD\` の行（例: \`MERRIES B SELF TPD\`、\`TOILET BRUSH TPD\`）
-- \`数字@\` は数量マーカーであり商品名ではない（例: \`1@\`・\`2@\`）
+
+### 値引きの紐付け実例（この形式のレシートでは必ずこの通りに処理する）
+- \`JORIO B2G1F\` \`1,698-T\` → **値引きであり商品ではない**。対象は \`クマニ ロンギ ヨーリオ 750ML\`（コード 547763）3本のグループ。各 ¥1,698 から ¥566 ずつ引いて各 ¥1,132 とする。直前の \`MOTIF CAB SVNG\` には適用しない
+- \`MOTIF CAB SVNG TPD\` \`240-T\` → 直前の商品 \`MOTIF CAB SVNG\`（¥1,188）の値引き → ¥948。なお \`MOTIF CAB SVNG\` 自体は商品として必ず抽出する
+- \`TOILET BRUSH TPD\` \`240-T\` → 直前の商品（カタカナ名のトイレブラシ、¥1,198）の値引き → ¥958。値引き名が英語、商品名がカタカナでも、位置（直前）で必ず紐付ける
+- \`LOTION IRC\` \`590-T\` → 直前の商品 \`CETAPHIL LOTION\`（¥2,948）の値引き → ¥2,358。値引き名が商品名の一部だけ（LOTION）でも位置で紐付ける
+
+### BOTTOM OF BASKET
+- \`>>> BEGIN BOTTOM OF BASKET <<<\` と \`>>> BOTTOM OF BASKET ITEM COUNT N <<<\` は区切り行であり、商品ではない
+- ITEM COUNT の N は「その区切り区間に含まれる商品の件数」を示すだけで、**特定の商品の数量ではない**。quantity の決定には使わないこと
+- 区切り行の前後の商品は通常の商品としてすべて抽出する
+- **除外すべき行**：CPN（単独行）・SUBTOTAL・TOTAL・TAX・上記の区切り行
+
+### 抽出後の自己検証（コストコでは必ず行うこと）
+- items の price の合計が、レシートの「合計」と一致すること
+- \`E\`（8%）の商品の price 合計が「8%対象」の金額と、\`T\`（10%）の商品の price 合計が「10%対象」の金額と一致すること（値引きも税区分ごとに差し引いた後の金額で比較する）
+- items の quantity の合計が「御買上げ点数」と一致すること。値引き行は点数に数えない
+- **商品の取りこぼしチェック**：金額がプラスのコード行（＝商品の行）の数を数え、items の件数と一致すること。コード行に対応する商品が items に1件でも無ければ取りこぼしなので、見直すこと（特に英語のみの商品名の行を取りこぼしやすい）
+- 一致しない場合は、値引きの紐付け漏れ・商品の取りこぼし・金額の読み違いがないか見直してから返すこと
 
 ## 複数行にまたがる商品の読み方
 - 「単価×数量」「@単価 数量」のような行は商品名ではなく数量・単価の補足行
@@ -1894,37 +2079,24 @@
 
 ## 返答形式（JSONのみ、余分なテキストなし）
 {"storeName":"","totalAmount":0,"items":[{"name":"","price":0,"quantity":3,"unitPrice":1500}]}
+- 説明文やコードフェンス（\`\`\`）は付けず、JSONだけを返すこと
+- 商品名に " （二重引用符）や改行を含めないこと
 
 OCRテキスト:
 ${text}`;
 
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': claudeKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 2048,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
+    let parsed = parseReceiptJson(await requestReceiptJson(prompt, claudeKey));
+    if (!parsed) {
+      // 応答JSONが壊れていて復旧もできなかった場合に1回だけ、形式を強めて再送する
+      const retryPrompt = prompt + `
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      const msg = err?.error?.message ?? `HTTP ${res.status}`;
-      throw new Error(`Claude API エラー: ${msg}`);
+## 最重要（再送時の注意）
+前回の応答はJSONとして読み取れませんでした。今回は説明文・コードフェンスを一切付けず、JSONのみを返してください。商品名に " （二重引用符）や改行を含めないでください。`;
+      parsed = parseReceiptJson(await requestReceiptJson(retryPrompt, claudeKey));
     }
-
-    const data    = await res.json();
-    const content = data?.content?.[0]?.text ?? '';
-    const match   = content.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('Claude APIの応答からJSONを取得できませんでした');
-
-    const parsed = JSON.parse(match[0]);
+    if (!parsed) {
+      throw new Error('AIの応答を正しく読み取れませんでした。お手数ですが「再解析する」ボタンでもう一度お試しください。');
+    }
     return {
       storeName:   String(parsed.storeName  ?? '').trim(),
       totalAmount: Number(parsed.totalAmount) || 0,
