@@ -1787,6 +1787,7 @@
         const metaRows = [
           currentParsedResult.storeName   ? `<div class="ocr-parsed-item ocr-meta"><span>店名</span><span>${esc(currentParsedResult.storeName)}</span></div>` : '',
           currentParsedResult.totalAmount ? `<div class="ocr-parsed-item ocr-meta"><span>合計</span><span>¥${currentParsedResult.totalAmount.toLocaleString()}</span></div>` : '',
+          currentParsedResult.totalMismatch ? `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${(currentParsedResult.totalAmount || 0).toLocaleString()}）</span></div>` : '',
         ].join('');
         ocrParsed.innerHTML = metaRows + currentParsedResult.items
           .map(it => {
@@ -1987,6 +1988,193 @@
     return elements;
   }
 
+  /* COSTCO_CALC_START */
+  // ── コストコ専用：決定的計算 ─────────────────────────────
+  // 方針転換（2026-12）: 割引の適用や金額計算をAIに任せると実行が安定しないため、
+  // コストコについてはAIの仕事を「レシートの行の転記」だけに限定し、
+  // 割引適用・合計計算はこちらのコードで決定的に行う。
+
+  // OCRテキストがコストコのレシートかどうか
+  function isCostcoReceiptText(text) {
+    return /costco|コストコ/i.test(text || '');
+  }
+
+  // B2G1F（買うと1個無料）の値引き先グループを探す
+  // 1) 値引き名の単語が商品名に含まれるグループ
+  // 2) 単価＝値引き額・税区分が一致し、同じコードの商品が複数あるグループ
+  function findB2g1fGroup(items, discount) {
+    const base = String(discount.name || '').replace(/B2G1F/gi, '').trim();
+    const tokens = base.split(/[\s　]+/).filter(t => t.length >= 3);
+    for (const tok of tokens) {
+      const upper = tok.toUpperCase();
+      const matched = items.filter(it => it.name.toUpperCase().includes(upper));
+      if (matched.length >= 2) return matched;
+      if (matched.length === 1 && matched[0].code) {
+        const g = items.filter(it => it.code === matched[0].code);
+        if (g.length >= 2) return g;
+      }
+    }
+    const byCode = new Map();
+    for (const it of items) {
+      if (!it.code) continue;
+      if (!byCode.has(it.code)) byCode.set(it.code, []);
+      byCode.get(it.code).push(it);
+    }
+    const candidates = [...byCode.values()].filter(g =>
+      g.length >= 2 && g[0].unitPrice === discount.amount && g[0].tax === discount.tax);
+    if (candidates.length === 1) return candidates[0];
+    if (candidates.length > 1) {
+      // 値引き行の位置に最も近いグループを優先する
+      let best = null, bestDist = Infinity;
+      for (const g of candidates) {
+        const lastIdx = items.lastIndexOf(g[g.length - 1]);
+        const dist = Math.abs((discount.position - 1) - lastIdx);
+        if (dist < bestDist) { bestDist = dist; best = g; }
+      }
+      return best;
+    }
+    return null;
+  }
+
+  // 転記ブロック列から商品リストを計算する（割引適用はここでのみ行う）
+  // blocks: [{type:'item'|'discount'|'other', code, name, quantity, unitPrice, amount, tax}]
+  // 戻り値 items: [{name, code, quantity, unitPrice, price(割引適用後), tax}]
+  function computeCostcoItems(blocks) {
+    const items = [];
+    const b2g1fDiscounts = [];
+    for (const b of blocks || []) {
+      if (!b || typeof b !== 'object') continue;
+      const type = String(b.type || '').toLowerCase();
+      const name = String(b.name ?? '').trim();
+      const amount = Math.abs(Number(b.amount) || 0);
+      const tax = String(b.tax || '').toUpperCase() === 'E' ? 'E' : 'T';
+      if (type === 'item') {
+        const quantity = Number(b.quantity) || 1;
+        const unitPrice = Number(b.unitPrice) || (quantity > 0 ? Math.round(amount / quantity) : amount);
+        items.push({
+          name,
+          code: String(b.code ?? ''),
+          quantity,
+          unitPrice,
+          price: amount,
+          tax,
+        });
+      } else if (type === 'discount') {
+        if (/B2G1F/i.test(name)) {
+          // B2G1F は後でグループ全体に適用する（対象が後ろに続く場合もあるため保留）
+          b2g1fDiscounts.push({ name, amount, tax, position: items.length });
+        } else if (amount > 0 && items.length > 0) {
+          // 通常の値引きは「直前に印刷された商品」に適用する
+          items[items.length - 1].price -= amount;
+        }
+      }
+      // type === 'other'（見出し・区切り行など）は無視する
+    }
+    // B2G1F: 同名・同コードのグループ全体に均等割り（端数は最後の1件に寄せる）
+    for (const d of b2g1fDiscounts) {
+      const group = findB2g1fGroup(items, d);
+      if (!group || group.length === 0 || d.amount <= 0) continue;
+      const share = Math.floor(d.amount / group.length);
+      const rem = d.amount - share * group.length;
+      group.forEach(it => { it.price -= share; });
+      group[group.length - 1].price -= rem;
+    }
+    return items;
+  }
+
+  // 計算結果がレシート記載値（合計・税区分別・点数）と一致するか検証する
+  function validateCostcoTotals(items, meta) {
+    const sum = items.reduce((a, it) => a + it.price, 0);
+    const sumE = items.filter(it => it.tax === 'E').reduce((a, it) => a + it.price, 0);
+    const sumT = items.filter(it => it.tax === 'T').reduce((a, it) => a + it.price, 0);
+    const qty = items.reduce((a, it) => a + it.quantity, 0);
+    const checks = [];
+    if (meta.totalAmount > 0) checks.push(sum === meta.totalAmount);
+    if (meta.tax8Amount > 0) checks.push(sumE === meta.tax8Amount);
+    if (meta.tax10Amount > 0) checks.push(sumT === meta.tax10Amount);
+    if (meta.itemCount > 0) checks.push(qty === meta.itemCount);
+    return { ok: checks.length > 0 && checks.every(Boolean), sum, sumE, sumT, qty };
+  }
+  /* COSTCO_CALC_END */
+
+  /**
+   * コストコ専用の抽出。AIには「レシートの行の転記」だけをさせ、
+   * 割引の適用・金額計算・検証はコード側（computeCostcoItems等）で行う。
+   */
+  async function parseCostcoReceipt(text, claudeKey) {
+    const prompt = `あなたはレシートの転記係です。以下のコストコのレシートOCRテキストを、行の順番どおりに転記してJSONのみで返してください。説明文は不要です。
+
+## あなたの仕事は「転記」だけです
+- 割引の適用・価格の計算・合計の計算は**一切しない**でください。レシートに書かれた数字をそのまま写してください
+- 商品と値引きを順番どおりに blocks に入れてください
+
+## レシートの構造
+- 商品は「商品名の行」の直後に「商品コード 数量@ 単価 金額 税区分」の行が続く2行セットです
+  例:
+  FLOOR CUSHION
+  66517 1@ 3,498 3,498 T
+- 金額の末尾の \`T\` は10%対象、\`E\` は8%対象を表す税区分です（金額ではありません）
+- 商品名行の先頭の \`※\` は商品名に含めないでください
+- 値引き（クーポン）の行は金額が \`700-T\` \`300-E\` のように「金額-税区分」の形で書かれます。また、直前に \`CPN\` とだけ書かれた行があるブロック、名前が \`TPD\` \`CPN\` \`IRC\` \`COUPON\` \`クーポン\` で終わる行、名前に \`B2G1F\` を含む行も値引きです
+- \`>>> BEGIN BOTTOM OF BASKET <<<\` などの区切り行、会員番号・日時・お釣りなどの行は type: "other" としてください（省略しても構いません）
+
+## blocks の各要素
+- 商品: {"type":"item","code":"商品コード","name":"商品名（印刷どおり）","quantity":数量（@の前の数字）,"unitPrice":単価（@の後の数字）,"amount":金額（コード行の右端の数字）,"tax":"T"または"E"}
+- 値引き: {"type":"discount","code":"コード","name":"値引き名（印刷どおり）","amount":値引き額（正の数字）,"tax":"T"または"E"}
+- その他: {"type":"other","name":"行の内容"}
+
+## 注意
+- 同じ商品名・同じコードが複数回登場しても、まとめずに全部転記してください
+- 商品名に " （二重引用符）や改行を含めないでください
+- レシート下部の「合計」「8%対象」「10%対象」「御買上げ点数」はトップレベルの項目に転記してください（無ければ0）
+
+## 返答形式（JSONのみ、余分なテキストなし）
+{"storeName":"","totalAmount":0,"tax8Amount":0,"tax10Amount":0,"itemCount":0,"blocks":[{"type":"item","code":"","name":"","quantity":1,"unitPrice":0,"amount":0,"tax":"T"},{"type":"discount","code":"","name":"","amount":0,"tax":"T"}]}
+- 説明文やコードフェンス（\`\`\`）は付けず、JSONだけを返すこと
+
+OCRテキスト:
+${text}`;
+
+    let parsed = parseReceiptJson(await requestReceiptJson(prompt, claudeKey));
+    if (!parsed || !Array.isArray(parsed.blocks)) {
+      // 転記JSONが壊れていて復旧もできなかった場合に1回だけ、形式を強めて再送する
+      const retryPrompt = prompt + `
+
+## 最重要（再送時の注意）
+前回の応答はJSONとして読み取れませんでした。今回は説明文・コードフェンスを一切付けず、JSONのみを返してください。商品名に " （二重引用符）や改行を含めないでください。`;
+      parsed = parseReceiptJson(await requestReceiptJson(retryPrompt, claudeKey));
+    }
+    if (!parsed || !Array.isArray(parsed.blocks)) {
+      throw new Error('AIの応答を正しく読み取れませんでした。お手数ですが「再解析する」ボタンでもう一度お試しください。');
+    }
+
+    const meta = {
+      totalAmount: Number(parsed.totalAmount) || 0,
+      tax8Amount: Number(parsed.tax8Amount) || 0,
+      tax10Amount: Number(parsed.tax10Amount) || 0,
+      itemCount: Number(parsed.itemCount) || 0,
+    };
+    const computed = computeCostcoItems(parsed.blocks);
+    const items = computed
+      .map(it => ({
+        name: it.name,
+        price: it.price,
+        quantity: it.quantity,
+        unitPrice: it.quantity > 1 ? it.unitPrice : null,
+        tax: it.tax,
+      }))
+      .filter(it => it.name && it.price > 0);
+    const validation = validateCostcoTotals(items, meta);
+    return {
+      storeName: String(parsed.storeName ?? '').trim(),
+      totalAmount: meta.totalAmount,
+      items,
+      // 合計がレシートと一致しない場合は画面で知らせる（黙って使わない）
+      totalMismatch: !validation.ok,
+      computedTotal: validation.sum,
+    };
+  }
+
   /**
    * Claude AI に OCR テキストを渡して商品リストを返す。
    * @param {string} text - Vision API の fullTextAnnotation.text
@@ -1994,6 +2182,10 @@
    * @returns {Promise<{ storeName: string, totalAmount: number, items: {name:string, price:number}[] }>}
    */
   async function parseReceiptWithClaude(text, claudeKey) {
+    // コストコは専用フロー（AIは転記のみ、計算はコード側で決定的に行う）
+    if (isCostcoReceiptText(text)) {
+      return await parseCostcoReceipt(text, claudeKey);
+    }
     const prompt = `あなたはレシート解析AIです。以下のレシートOCRテキストから商品情報を抽出し、JSONのみで返してください。説明文は不要です。
 
 ## 抽出ルール
