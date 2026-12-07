@@ -1837,6 +1837,157 @@
   }
 
   /**
+   * Claude API にプロンプトを送り、応答テキスト（JSON文字列）を返す。
+   */
+  async function requestReceiptJson(prompt, claudeKey) {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': claudeKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 8192,
+        messages: [{ role: 'user', content: prompt }],
+      }),
+    });
+
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      const msg = err?.error?.message ?? `HTTP ${res.status}`;
+      throw new Error(`Claude API エラー: ${msg}`);
+    }
+
+    const data = await res.json();
+    return data?.content?.[0]?.text ?? '';
+  }
+
+  /**
+   * Claude の応答テキストからレシートJSONを取り出してパースする。
+   * コードフェンスや前後の説明文を取り除き、途中で切れた・一部が壊れた
+   * JSONでも可能な範囲で復旧する。復旧できなければ null を返す。
+   */
+  function parseReceiptJson(content) {
+    if (!content) return null;
+    let s = String(content).replace(/```(?:json)?/gi, ' ');
+    const start = s.indexOf('{');
+    if (start === -1) return null;
+    s = s.slice(start);
+
+    // 1) そのまま（または末尾カンマ除去で）パースを試す
+    const lastBrace = s.lastIndexOf('}');
+    const whole = lastBrace > 0 ? s.slice(0, lastBrace + 1) : s;
+    for (const cand of [whole, s]) {
+      const p = tryParseJson(cand);
+      if (p) return p;
+    }
+
+    // 2) 途中で切れたJSONのサルベージ（最後に完結した要素までで閉じる）
+    const salvaged = salvageTruncatedJson(s);
+    if (salvaged) {
+      const p = tryParseJson(salvaged);
+      if (p) return p;
+    }
+
+    // 3) items 配列の要素ごとに復旧する（途中の要素が壊れている場合）
+    return recoverReceiptItems(s);
+  }
+
+  // JSON.parse を試し、失敗したら末尾カンマを除去してもう一度試す
+  function tryParseJson(s) {
+    try { return JSON.parse(s); } catch (e) { /* 次の方法を試す */ }
+    try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e) { return null; }
+  }
+
+  // 途中で切れたJSONを、最後に完結した要素までの内容で閉じて復旧する
+  function salvageTruncatedJson(s) {
+    const stack = [];
+    let inStr = false, esc = false;
+    let cut = -1, cutStack = null;
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{' || ch === '[') { stack.push(ch); continue; }
+      if (ch === '}' || ch === ']') {
+        if (stack.pop() === undefined) break;
+        // 要素が1つ完結した地点を記録する（トップレベルの閉じ括弧は除く）
+        if (stack.length >= 1) { cut = i + 1; cutStack = stack.slice(); }
+      }
+    }
+    if (cut === -1 || !cutStack) return null;
+    let out = s.slice(0, cut);
+    for (let i = cutStack.length - 1; i >= 0; i--) {
+      out += cutStack[i] === '{' ? '}' : ']';
+    }
+    return out;
+  }
+
+  // items 配列の要素を1つずつ取り出して復旧する（配列の途中で壊れている場合用）
+  function recoverReceiptItems(s) {
+    const keyIdx = s.indexOf('"items"');
+    if (keyIdx === -1) return null;
+    const arrStart = s.indexOf('[', keyIdx);
+    if (arrStart === -1) return null;
+
+    const items = [];
+    for (const el of splitTopLevelElements(s, arrStart)) {
+      const p = tryParseJson(el);
+      if (p && typeof p === 'object' && !Array.isArray(p)) items.push(p);
+    }
+    if (items.length === 0) return null;
+
+    let storeName = '';
+    const mName = s.match(/"storeName"\s*:\s*"((?:[^"\\]|\\.)*)"/);
+    if (mName) {
+      try { storeName = JSON.parse('"' + mName[1] + '"'); } catch (e) { storeName = mName[1]; }
+    }
+    let totalAmount = 0;
+    const mTotal = s.match(/"totalAmount"\s*:\s*(\d+)/);
+    if (mTotal) totalAmount = Number(mTotal[1]) || 0;
+
+    return { storeName, totalAmount, items };
+  }
+
+  // arrStart 位置の '[' から始まる配列について、トップレベルの要素を文字列として切り分ける
+  function splitTopLevelElements(s, arrStart) {
+    const elements = [];
+    let depth = 0, inStr = false, esc = false, elemStart = -1;
+    for (let i = arrStart; i < s.length; i++) {
+      const ch = s[i];
+      if (inStr) {
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === '"') inStr = false;
+        continue;
+      }
+      if (ch === '"') { inStr = true; continue; }
+      if (ch === '{' || ch === '[') {
+        depth++;
+        if (depth === 2 && elemStart === -1) elemStart = i;
+        continue;
+      }
+      if (ch === '}' || ch === ']') {
+        depth--;
+        if (depth === 1 && elemStart !== -1) {
+          elements.push(s.slice(elemStart, i + 1));
+          elemStart = -1;
+        }
+        if (depth === 0) break;
+      }
+    }
+    return elements;
+  }
+
+  /**
    * Claude AI に OCR テキストを渡して商品リストを返す。
    * @param {string} text - Vision API の fullTextAnnotation.text
    * @param {string} claudeKey - Claude API キー
@@ -1928,37 +2079,24 @@
 
 ## 返答形式（JSONのみ、余分なテキストなし）
 {"storeName":"","totalAmount":0,"items":[{"name":"","price":0,"quantity":3,"unitPrice":1500}]}
+- 説明文やコードフェンス（\`\`\`）は付けず、JSONだけを返すこと
+- 商品名に " （二重引用符）や改行を含めないこと
 
 OCRテキスト:
 ${text}`;
 
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': claudeKey,
-        'anthropic-version': '2023-06-01',
-        'anthropic-dangerous-direct-browser-access': 'true',
-      },
-      body: JSON.stringify({
-        model: 'claude-haiku-4-5-20251001',
-        max_tokens: 8192,
-        messages: [{ role: 'user', content: prompt }],
-      }),
-    });
+    let parsed = parseReceiptJson(await requestReceiptJson(prompt, claudeKey));
+    if (!parsed) {
+      // 応答JSONが壊れていて復旧もできなかった場合に1回だけ、形式を強めて再送する
+      const retryPrompt = prompt + `
 
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      const msg = err?.error?.message ?? `HTTP ${res.status}`;
-      throw new Error(`Claude API エラー: ${msg}`);
+## 最重要（再送時の注意）
+前回の応答はJSONとして読み取れませんでした。今回は説明文・コードフェンスを一切付けず、JSONのみを返してください。商品名に " （二重引用符）や改行を含めないでください。`;
+      parsed = parseReceiptJson(await requestReceiptJson(retryPrompt, claudeKey));
     }
-
-    const data    = await res.json();
-    const content = data?.content?.[0]?.text ?? '';
-    const match   = content.match(/\{[\s\S]*\}/);
-    if (!match) throw new Error('Claude APIの応答からJSONを取得できませんでした');
-
-    const parsed = JSON.parse(match[0]);
+    if (!parsed) {
+      throw new Error('AIの応答を正しく読み取れませんでした。お手数ですが「再解析する」ボタンでもう一度お試しください。');
+    }
     return {
       storeName:   String(parsed.storeName  ?? '').trim(),
       totalAmount: Number(parsed.totalAmount) || 0,
