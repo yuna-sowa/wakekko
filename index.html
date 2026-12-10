@@ -2117,10 +2117,12 @@
       currentParsedResult = await parseReceiptWithClaude(text, claudeKey, photoTexts); // グローバルに保持
 
       if (currentParsedResult.items.length > 0) {
-        // 合計の照合結果の注意行（コストコ専用フローが totalMismatch / totalUnverifiable を返す。
-        // 汎用フローでは両方とも undefined なので何も出ない）
+        // 合計・小計の照合結果の注意行（コストコ専用フローが totalMismatch /
+        // totalUnverifiable を、汎用フローが subtotalMismatch を返す）
         let warningRow = '';
-        if (currentParsedResult.totalMismatch) {
+        if (currentParsedResult.subtotalMismatch) {
+          warningRow = `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>小計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート小計 ¥${(currentParsedResult.subtotal || 0).toLocaleString()}）。割引の反映漏れや読み取りミスがないか確認してください</span></div>`;
+        } else if (currentParsedResult.totalMismatch) {
           warningRow = currentParsedResult.totalAmount
             ? `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${currentParsedResult.totalAmount.toLocaleString()}）</span></div>`
             : `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}）。レシートの合計は読み取れませんでした</span></div>`;
@@ -2130,6 +2132,7 @@
         }
         const metaRows = [
           currentParsedResult.storeName   ? `<div class="ocr-parsed-item ocr-meta"><span>店名</span><span>${esc(currentParsedResult.storeName)}</span></div>` : '',
+          currentParsedResult.subtotal    ? `<div class="ocr-parsed-item ocr-meta"><span>小計</span><span>¥${currentParsedResult.subtotal.toLocaleString()}</span></div>` : '',
           currentParsedResult.totalAmount ? `<div class="ocr-parsed-item ocr-meta"><span>合計</span><span>¥${currentParsedResult.totalAmount.toLocaleString()}</span></div>` : '',
           warningRow,
         ].join('');
@@ -2300,8 +2303,11 @@
     let totalAmount = 0;
     const mTotal = s.match(/"totalAmount"\s*:\s*(\d+)/);
     if (mTotal) totalAmount = Number(mTotal[1]) || 0;
+    let subtotal = null;
+    const mSubtotal = s.match(/"subtotal"\s*:\s*(\d+)/);
+    if (mSubtotal) subtotal = Number(mSubtotal[1]) || null;
 
-    return { storeName, totalAmount, items };
+    return { storeName, totalAmount, subtotal, items };
   }
 
   // arrStart 位置の '[' から始まる配列について、トップレベルの要素を文字列として切り分ける
@@ -2697,10 +2703,32 @@ ${text}`;
   }
 
   /**
+   * 汎用フロー用：抽出した商品合計（値引き適用後）とレシート印字の小計を照合する。
+   * 外税レシートでは差額（合計−商品合計）の大半が消費税になるため、割引の
+   * 反映漏れのような小さなズレは差額に埋もれて検出できない。小計との照合で
+   * それを拾う。ただし小計の意味は店舗形式で変わるため、誤警告を避けて
+   * 判断が曖昧なケースでは警告を出さない：
+   *   - 小計が取れていない（null）／合計が取れていない → 照合しない
+   *   - 商品合計が小計と一致 → 正常（外税の通常ケース）
+   *   - 商品合計が合計と一致 → 正常（内税で小計が税抜表示等のケース）
+   *   - 合計が小計より小さい → 小計後の値引き・ポイント利用等が考えられ
+   *     単純照合できないため警告しない
+   * 上記以外（合計≧小計で、商品合計が小計とも合計とも一致しない）場合のみ
+   * 不一致として警告する。
+   */
+  function checkSubtotalMismatch(items, subtotal, totalAmount) {
+    const sum = (items ?? []).reduce((a, it) => a + (Number(it.price) || 0), 0);
+    if (!(subtotal > 0) || !(totalAmount > 0)) return { mismatch: false, sum };
+    if (sum === subtotal || sum === totalAmount) return { mismatch: false, sum };
+    if (totalAmount < subtotal) return { mismatch: false, sum };
+    return { mismatch: true, sum };
+  }
+
+  /**
    * Claude AI に OCR テキストを渡して商品リストを返す。
    * @param {string} text - Vision API の fullTextAnnotation.text
    * @param {string} claudeKey - Claude API キー
-   * @returns {Promise<{ storeName: string, totalAmount: number, items: {name:string, price:number}[] }>}
+   * @returns {Promise<{ storeName: string, totalAmount: number, subtotal: number|null, items: {name:string, price:number}[] }>}
    */
   async function parseReceiptWithClaude(text, claudeKey, photoTexts) {
     // コストコは専用フロー（AIは転記のみ、計算はコード側で決定的に行う）
@@ -2719,6 +2747,7 @@ ${multiPhotoNote}
 ## 抽出ルール
 - storeName: 店名（不明なら空文字）
 - totalAmount: 合計金額の数値（¥・カンマなし）
+- subtotal: 「小計」と印字された金額の数値（¥・カンマなし）。小計が印字されていない・読み取れない場合は null。小計の後に値引き・クーポン・ポイント利用の行がある場合も、照合に使えないため null とすること
 - items: 商品リスト
   - name: 商品名（記号・コード類を除いた読みやすい名前）
   - price: 割引・クーポン適用後の正の整数
@@ -2728,6 +2757,12 @@ ${multiPhotoNote}
 ## 金額の読み方
 - 金額の後に「内」「外」「税」が付いている場合（例: 1,078内）は、それを除いた数字が金額
 - 「¥」「￥」「\\」は通貨記号として無視し、数字部分だけを金額とする
+
+## まとめ買い割引・マイナス金額の行（ロピア等）
+- \`M003）味付海苔70枚2個 -8\` のように「コード）商品名 マイナス金額」の形の行は、まとめ買い割引の行であり、商品ではない。コード（M003 等）は対象商品の行末尾にも付いている（例: \`ロピア アリアケカイサン アジ M003 ¥758外\`）ので、そのコードに対応する商品の金額から割引額を差し引くこと（この例では 758 − 8 = 750 がその商品の price）
+- 割引行の直後に \`（ 2点 1回 -8）\` のような括弧書きの行が続く場合、括弧内のマイナス金額は割引の内訳表示であり、同じ割引が重複して表示されているだけなので、二重に差し引かないこと（実際に引くのは1回だけ）
+- 一般に、マイナス金額の行は商品として抽出せず、対応する商品（直前の商品、またはコード・商品名が一致する商品）への値引きとしてその商品の price に反映すること
+- 抽出完了後、全商品の price の合計がレシートの「小計」と一致するか確認すること。一致しない場合は、まとめ買い割引などの値引きの反映漏れ・二重引き・商品の取りこぼしがないか見直すこと
 
 ## 2セクション形式のレシート（関西スーパー等）
 - レシートには同じ商品が2回登場することがある（上部サマリーと下部明細）
@@ -2798,7 +2833,7 @@ ${multiPhotoNote}
 - 個数が1または不明な場合は quantity と unitPrice は省略する
 
 ## 返答形式（JSONのみ、余分なテキストなし）
-{"storeName":"","totalAmount":0,"items":[{"name":"","price":0,"quantity":3,"unitPrice":1500}]}
+{"storeName":"","totalAmount":0,"subtotal":null,"items":[{"name":"","price":0,"quantity":3,"unitPrice":1500}]}
 - 説明文やコードフェンス（\`\`\`）は付けず、JSONだけを返すこと
 - 商品名に " （二重引用符）や改行を含めないこと
 
@@ -2817,10 +2852,9 @@ ${text}`;
     if (!parsed) {
       throw new Error('AIの応答を正しく読み取れませんでした。お手数ですが「再解析する」ボタンでもう一度お試しください。');
     }
-    return {
-      storeName:   String(parsed.storeName  ?? '').trim(),
-      totalAmount: Number(parsed.totalAmount) || 0,
-      items: (parsed.items ?? [])
+    const totalAmount = Number(parsed.totalAmount) || 0;
+    const subtotal    = Number(parsed.subtotal) > 0 ? Number(parsed.subtotal) : null;
+    const items = (parsed.items ?? [])
         .map(it => {
           const quantity  = Number(it.quantity)  || 1;
           const rawPrice  = Number(it.price)     || 0;
@@ -2845,7 +2879,16 @@ ${text}`;
             unitPrice: quantity > 1 ? unitPrice : null,
           };
         })
-        .filter(it => it.name && it.price > 0),
+        .filter(it => it.name && it.price > 0);
+    // 小計との照合（割引の反映漏れ等を拾う。判断が曖昧な形式では警告しない）
+    const subtotalCheck = checkSubtotalMismatch(items, subtotal, totalAmount);
+    return {
+      storeName: String(parsed.storeName ?? '').trim(),
+      totalAmount,
+      subtotal,
+      items,
+      subtotalMismatch: subtotalCheck.mismatch,
+      computedTotal:    subtotalCheck.sum,
     };
   }
 
