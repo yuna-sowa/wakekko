@@ -43,7 +43,7 @@
     .logo-sub {
       font-size: 12px;
       font-weight: 500;
-      color: #A89080;
+      color: #7A6353;
       margin-top: 6px;
       letter-spacing: 2px;
     }
@@ -897,7 +897,7 @@
     .start-tagline {
       font-size: 13px;
       font-weight: 500;
-      color: #A89080;
+      color: #7A6353;
       letter-spacing: 1.5px;
       text-align: center;
       line-height: 2;
@@ -915,7 +915,7 @@
     .start-member-label {
       font-size: 11px;
       font-weight: 700;
-      color: #B8A090;
+      color: #7D6552;
       letter-spacing: 2.5px;
       margin-bottom: 16px;
     }
@@ -1690,7 +1690,6 @@
     <!-- OCR解析結果エリア -->
     <div id="ocrResult" style="display:none">
       <div class="ocr-result-box">
-        <div class="ocr-result-title">解析結果</div>
         <div id="ocrText" class="ocr-text-area"></div>
         <div id="ocrParsedList" class="ocr-parsed-list"></div>
       </div>
@@ -2016,6 +2015,7 @@
         $('btnAnalyze').style.display = '';
       }
     } catch (err) {
+      $('ocrText').style.display = 'block';
       $('ocrText').textContent = `エラー: ${err.message ?? '画像を回転できませんでした'}`;
       $('ocrResult').style.display = 'block';
     } finally {
@@ -2062,6 +2062,7 @@
     btnAnalyze.disabled     = true;
     btnAnalyze.textContent  = '解析中…';
     ocrResult.style.display = 'block';
+    ocrText.style.display   = 'block';
     ocrText.textContent     = '解析しています…';
     ocrParsed.innerHTML     = '';
     btnGoMain.style.display = 'none';
@@ -2109,12 +2110,12 @@
         ? photoTexts.map((t, i) => `--- 写真${i + 1} ---\n${t}`).join('\n')
         : (photoTexts[0] ?? '');
 
-      // 生テキストをそのまま表示（デバッグ・確認用）
-      ocrText.textContent = text.trim() || '（テキストを検出できませんでした）';
+      // OCRの生テキストは画面に表示しない（進捗・エラー表示にだけ使う）
 
       // 5. Claude AI で商品・金額・店名・合計を抽出
       ocrParsed.innerHTML = '<div class="ocr-empty">② AIが商品リストを作成中…</div>';
       currentParsedResult = await parseReceiptWithClaude(text, claudeKey, photoTexts); // グローバルに保持
+      ocrText.style.display = 'none';
 
       if (currentParsedResult.items.length > 0) {
         // 合計・小計の照合結果の注意行（コストコ専用フローが totalMismatch /
@@ -2132,7 +2133,6 @@
         }
         const metaRows = [
           currentParsedResult.storeName   ? `<div class="ocr-parsed-item ocr-meta"><span>店名</span><span>${esc(currentParsedResult.storeName)}</span></div>` : '',
-          currentParsedResult.subtotal    ? `<div class="ocr-parsed-item ocr-meta"><span>小計</span><span>¥${currentParsedResult.subtotal.toLocaleString()}</span></div>` : '',
           currentParsedResult.totalAmount ? `<div class="ocr-parsed-item ocr-meta"><span>合計</span><span>¥${currentParsedResult.totalAmount.toLocaleString()}</span></div>` : '',
           warningRow,
         ].join('');
@@ -2178,6 +2178,7 @@
         btnGoMain.onclick       = () => showScreen('screen-main');
       }
     } catch (err) {
+      ocrText.style.display = 'block';
       ocrText.textContent = `エラー: ${err.message ?? 'OCR処理に失敗しました。もう一度お試しください。'}`;
       ocrResult.style.display = 'block';
     } finally {
