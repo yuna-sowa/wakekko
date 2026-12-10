@@ -3346,6 +3346,17 @@ ${text}`;
     if (!entry) return;
     entry.splitTotals = calcCurrentTotals();
     entry.members = MEMBERS.map(m => ({ key: m.key, label: m.label, box: m.box }));
+    // 商品の追加・編集・削除も履歴に反映する。
+    // 従来は作成時（レシート読み込み時）の items のスナップショットのまま
+    // 更新されず、後から追加した商品名が履歴に出なかった。
+    // items が変わっている場合だけ同期し、あわせて合計も明細の合計に合わせる
+    // （無編集の場合はレシート印字の合計 totalAmount をそのまま保持する）。
+    const currentItems = items.map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null }));
+    const savedItems = (entry.items || []).map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null }));
+    if (JSON.stringify(currentItems) !== JSON.stringify(savedItems)) {
+      entry.items = currentItems;
+      entry.totalAmount = currentItems.reduce((s, it) => s + it.price, 0);
+    }
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
   }
 
