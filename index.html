@@ -1954,10 +1954,21 @@
       currentParsedResult = await parseReceiptWithClaude(text, claudeKey, photoTexts); // グローバルに保持
 
       if (currentParsedResult.items.length > 0) {
+        // 合計の照合結果の注意行（コストコ専用フローが totalMismatch / totalUnverifiable を返す。
+        // 汎用フローでは両方とも undefined なので何も出ない）
+        let warningRow = '';
+        if (currentParsedResult.totalMismatch) {
+          warningRow = currentParsedResult.totalAmount
+            ? `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${currentParsedResult.totalAmount.toLocaleString()}）</span></div>`
+            : `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}）。レシートの合計は読み取れませんでした</span></div>`;
+        } else if (currentParsedResult.totalUnverifiable) {
+          // レシートの合計自体を読み取れず照合できなかった場合も、黙って通さず知らせる
+          warningRow = `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>レシートの合計を読み取れなかったため、合計を確認できませんでした。金額を見直してください</span></div>`;
+        }
         const metaRows = [
           currentParsedResult.storeName   ? `<div class="ocr-parsed-item ocr-meta"><span>店名</span><span>${esc(currentParsedResult.storeName)}</span></div>` : '',
           currentParsedResult.totalAmount ? `<div class="ocr-parsed-item ocr-meta"><span>合計</span><span>¥${currentParsedResult.totalAmount.toLocaleString()}</span></div>` : '',
-          currentParsedResult.totalMismatch ? `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${(currentParsedResult.totalAmount || 0).toLocaleString()}）</span></div>` : '',
+          warningRow,
         ].join('');
         ocrParsed.innerHTML = metaRows + currentParsedResult.items
           .map(it => {
@@ -2167,8 +2178,21 @@
   // 割引適用・合計計算はこちらのコードで決定的に行う。
 
   // OCRテキストがコストコのレシートかどうか
+  // 店名ロゴは装飾フォントのため、上下逆向きの写真などでは "COSTCO" と
+  // 読み取れないことがある（その場合に汎用フローへ落ちると、重複行の
+  // まとめ・取りこぼし・合計警告なし、という不具合が起きる）。
+  // 通常フォントで印字されるコストコ特有の文字列と、商品コード行の
+  // 構造パターンを補助の判定材料にする（誤判定を避けるため保守的に）。
   function isCostcoReceiptText(text) {
-    return /costco|コストコ/i.test(text || '');
+    const t = text || '';
+    if (/costco|コストコ/i.test(t)) return true;
+    // コストコ特有の印字（BOTTOM OF BASKET の区切り行、WHOLESALE 表記）
+    if (/bottom of basket/i.test(t)) return true;
+    if (/wholesale|ホールセール/i.test(t)) return true;
+    // 商品コード行「コード 数量@ 単価 金額 税区分(T/E)」が3行以上あれば
+    // コストコ形式のレシートとみなす
+    const codeLines = t.match(/^\s*\d{4,7}\s+\d+@\s*[\d,]+\s+[\d,]+\s*[TE]\s*$/gm);
+    return !!codeLines && codeLines.length >= 3;
   }
 
   // B2G1F（買うと1個無料）の値引き先グループを探す
@@ -2260,6 +2284,10 @@
   }
 
   // 計算結果がレシート記載値（合計・税区分別・点数）と一致するか検証する
+  // unverifiable: レシートの「合計」が転記できていない（0の）場合、総額の
+  // 照合そのものができていないことを表す。他の項目だけで ok になっても
+  // 「検証できた」とは言えないので、呼び出し側は黙って通さず
+  // 「合計を確認できませんでした」の注意表示を出すこと。
   function validateCostcoTotals(items, meta) {
     const sum = items.reduce((a, it) => a + it.price, 0);
     const sumE = items.filter(it => it.tax === 'E').reduce((a, it) => a + it.price, 0);
@@ -2270,7 +2298,8 @@
     if (meta.tax8Amount > 0) checks.push(sumE === meta.tax8Amount);
     if (meta.tax10Amount > 0) checks.push(sumT === meta.tax10Amount);
     if (meta.itemCount > 0) checks.push(qty === meta.itemCount);
-    return { ok: checks.length > 0 && checks.every(Boolean), sum, sumE, sumT, qty };
+    const unverifiable = !(meta.totalAmount > 0);
+    return { ok: checks.length > 0 && checks.every(Boolean), unverifiable, sum, sumE, sumT, qty };
   }
 
   // ── コストコ専用：複数枚写真のつなぎ目の重複排除 ─────────────
@@ -2407,6 +2436,8 @@
 
 ## 注意
 - 同じ商品名・同じコードが複数回登場しても、まとめずに全部転記してください
+- 印字された商品行は1行も漏らさないでください。転記した item の件数が、金額がプラスのコード行の数と一致するか確認してください
+- \`>>> BEGIN BOTTOM OF BASKET <<<\` から \`>>> BOTTOM OF BASKET ITEM COUNT N <<<\` までの区間内にある商品も通常の商品です。区間内の商品をまとめたり省略したりしないでください（同じ商品が2行続いていれば2件とも転記してください）
 - 商品名に " （二重引用符）や改行を含めないでください
 - レシート下部の「合計」「8%対象」「10%対象」「御買上げ点数」は**最後の写真**に写っている値をトップレベルの項目に転記してください（無ければ0）
 
@@ -2438,6 +2469,8 @@ ${text}` : `あなたはレシートの転記係です。以下のコストコ�
 
 ## 注意
 - 同じ商品名・同じコードが複数回登場しても、まとめずに全部転記してください
+- 印字された商品行は1行も漏らさないでください。転記した item の件数が、金額がプラスのコード行の数と一致するか確認してください
+- \`>>> BEGIN BOTTOM OF BASKET <<<\` から \`>>> BOTTOM OF BASKET ITEM COUNT N <<<\` までの区間内にある商品も通常の商品です。区間内の商品をまとめたり省略したりしないでください（同じ商品が2行続いていれば2件とも転記してください）
 - 商品名に " （二重引用符）や改行を含めないでください
 - レシート下部の「合計」「8%対象」「10%対象」「御買上げ点数」はトップレベルの項目に転記してください（無ければ0）
 
@@ -2494,6 +2527,8 @@ ${text}`;
       items,
       // 合計がレシートと一致しない場合は画面で知らせる（黙って使わない）
       totalMismatch: !validation.ok,
+      // レシートの合計自体が転記できず照合できなかった場合も、黙って通さず知らせる
+      totalUnverifiable: validation.unverifiable,
       computedTotal: validation.sum,
     };
   }
