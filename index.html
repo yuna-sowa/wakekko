@@ -1679,7 +1679,7 @@
       <button class="btn-analyze" id="btnAnalyzePhotos">この写真で解析する</button>
     </div>
 
-    <!-- 解析ボタン（非表示・JS互換のため残す） -->
+    <!-- 解析ボタン（1枚フロー用。選択直後は「この写真で解析する」、解析後は「再解析する」になる。初期状態は非表示） -->
     <button class="btn-analyze" id="btnAnalyze" disabled style="display:none"></button>
 
     <!-- OCR解析結果エリア -->
@@ -1803,8 +1803,10 @@
   // ── OCR ──────────────────────────────────────────────────────
 
   /**
-   * 画像ファイルを受け取り、プレビュー表示と OCR を開始する。
+   * 画像ファイルを受け取り、プレビュー表示して解析ボタンのタップを待つ。
    * fileInput / cameraInput / startCameraInput の change イベントから呼ぶ共通エントリ。
+   * 解析は自動では始めない。先に回転で向きを直してから解析できるようにし、
+   * 解析（Vision OCR＋Claude）の課金も1回分で済むようにするため。
    */
   function handleFile(file) {
     if (!file || !file.type.startsWith('image/')) return;
@@ -1820,13 +1822,20 @@
     };
     reader.readAsDataURL(file);
 
-    analyzeReceipt(file);
+    // 前のレシートの解析結果が残っていたら隠し、「この写真で解析する」
+    // ボタンを出してタップを待つ（複数枚フローの開始ボタンと文言を揃えた）
+    $('ocrResult').style.display = 'none';
+    const btnAnalyze = $('btnAnalyze');
+    btnAnalyze.style.display = '';
+    btnAnalyze.disabled = false;
+    btnAnalyze.textContent = 'この写真で解析する';
   }
 
   /**
    * 複数ファイルの選択を受ける共通エントリ（ライブラリ／ファイル入力用）。
-   * 1枚だけなら従来どおり handleFile と完全に同じ挙動（プレビュー＋即解析）。
-   * 2枚以上のときは自動で解析せず、サムネイル一覧で確認・取り外しが
+   * 1枚だけなら handleFile と同じ挙動（プレビューで止まり、解析ボタンの
+   * タップを待つ）。
+   * 2枚以上のときも自動で解析せず、サムネイル一覧で確認・取り外しが
    * できる状態にして「この写真で解析する」ボタンのタップを待つ。
    */
   function handleFiles(fileList) {
@@ -1835,6 +1844,11 @@
     if (files.length === 1) { handleFile(files[0]); return; }
     selectedFiles = files;
     selectedFile = files[0];
+
+    // 複数枚フローの開始は btnAnalyzePhotos から。1枚フロー用の解析ボタンと
+    // 前のレシートの解析結果は隠しておく
+    $('btnAnalyze').style.display = 'none';
+    $('ocrResult').style.display = 'none';
 
     // プレビューには1枚目を表示する
     const reader = new FileReader();
@@ -1904,6 +1918,11 @@
       const reader = new FileReader();
       reader.onload = e => { $('previewImg').src = e.target.result; };
       reader.readAsDataURL(selectedFiles[0]);
+      // 1枚フローと同じく「この写真で解析する」ボタンを出してタップを待つ
+      const btnAnalyze = $('btnAnalyze');
+      btnAnalyze.style.display = '';
+      btnAnalyze.disabled = false;
+      btnAnalyze.textContent = 'この写真で解析する';
       return;
     }
     renderPhotoThumbs();
@@ -1987,8 +2006,8 @@
       if (selectedFiles.length >= 2) {
         renderPhotoThumbs();
       } else {
-        // 1枚フロー: 自動解析の流れは変えず、回転後は既存の「再解析する」
-        // ボタンから回転後の画像で読み直せるよう、ボタンを表示する
+        // 1枚フロー: 回転後の画像で解析できるよう、解析ボタンを表示する
+        // （未解析なら「この写真で解析する」、解析後なら「再解析する」）
         $('btnAnalyze').style.display = '';
       }
     } catch (err) {
@@ -3597,7 +3616,7 @@ ${text}`;
     }, 400);
   }, true);
 
-  // ライブラリ: ファイル選択 → 即OCR画面へ（複数枚選択にも対応）
+  // ライブラリ: ファイル選択 → 読み込み画面へ（解析はボタンから開始。複数枚選択にも対応）
   $('libInput').addEventListener('change', e => {
     awaitingLibrarySelection = false;
     if (!e.target.files[0]) { startCamera(); return; }
@@ -3606,7 +3625,7 @@ ${text}`;
     handleFiles(e.target.files);
   });
 
-  // ファイル選択 → プレビュー表示 & OCR 自動開始（複数枚選択にも対応）
+  // ファイル選択 → プレビュー表示（解析は「この写真で解析する」ボタンから開始。複数枚選択にも対応）
   $('fileInput').addEventListener('change',   e => { if (e.target.files[0]) handleFiles(e.target.files); });
   $('cameraInput').addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
 
