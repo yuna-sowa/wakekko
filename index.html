@@ -1329,6 +1329,25 @@
       display: none;
     }
     .upload-zone.has-image .preview-badge { display: block; }
+    /* プレビューの回転ボタン（画像選択時のみ表示） */
+    .preview-rotate {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      background: rgba(255,255,255,0.92);
+      color: #8A6858;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      padding: 6px 14px;
+      border: 1.5px solid #E8D8CC;
+      border-radius: 20px;
+      cursor: pointer;
+      display: none;
+      font-family: inherit;
+    }
+    .upload-zone.has-image .preview-rotate { display: block; }
+    .preview-rotate:disabled { opacity: 0.5; cursor: default; }
     /* 複数枚レシートの撮影ガイド */
     .photo-guide {
       font-size: 11px;
@@ -1398,6 +1417,25 @@
       justify-content: center;
       padding: 0;
     }
+    .photo-thumb-rotate {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.55);
+      color: #fff;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+    }
+    .photo-thumb-rotate:disabled { opacity: 0.5; cursor: default; }
     /* ライブラリ / カメラ ボタン行 */
     .upload-btn-row {
       display: grid;
@@ -1625,6 +1663,7 @@
       </div>
       <img class="preview-img" id="previewImg" alt="プレビュー">
       <div class="preview-badge">✓ 選択済み</div>
+      <button type="button" class="preview-rotate" id="btnRotatePreview">↻ 回転</button>
     </label>
     <input type="file" id="fileInput" accept="image/*" multiple style="display:none">
     <!-- カメラ専用 input（capture） -->
@@ -1837,9 +1876,19 @@
         ev.stopPropagation();
         removePhoto(idx);
       });
+      const rotateBtn = document.createElement('button');
+      rotateBtn.className = 'photo-thumb-rotate';
+      rotateBtn.textContent = '↻';
+      rotateBtn.title = 'この写真を回転する';
+      rotateBtn.addEventListener('click', ev => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        rotatePhoto(idx, rotateBtn);
+      });
       div.appendChild(img);
       div.appendChild(num);
       div.appendChild(btn);
+      div.appendChild(rotateBtn);
       row.appendChild(div);
     });
     wrap.style.display = 'flex';
@@ -1858,6 +1907,96 @@
       return;
     }
     renderPhotoThumbs();
+  }
+
+  /* PHOTO_ROTATE_START */
+  // 写真回転の純粋ヘルパー（ブラウザAPIに依存しない部分。単体テストからも使う）
+
+  // quarterTurns 回の90°回転後のキャンバスサイズを返す（奇数回で縦横が入れ替わる）
+  function calcRotatedSize(width, height, quarterTurns) {
+    const turns = ((quarterTurns % 4) + 4) % 4;
+    return turns % 2 === 1
+      ? { width: height, height: width }
+      : { width, height };
+  }
+
+  // files の idx 番目だけを newFile に差し替えた新しい配列を返す（元配列は変更しない）
+  function replacePhotoAt(files, idx, newFile) {
+    return files.map((f, i) => (i === idx ? newFile : f));
+  }
+  /* PHOTO_ROTATE_END */
+
+  /**
+   * 画像ファイルを canvas で90°時計回りに回転させ、新しい File として返す。
+   * 見た目だけではなく、OCR（Vision API）に送る画像データ自体を回転させるための処理。
+   * PNG はそのまま、それ以外（JPEG 等）は JPEG で書き出す。
+   * ※ ブラウザでデコードできない形式（HEIC 等）はエラーになる。
+   */
+  function rotateImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const size = calcRotatedSize(img.naturalWidth, img.naturalHeight, 1);
+          const canvas = document.createElement('canvas');
+          canvas.width  = size.width;
+          canvas.height = size.height;
+          const ctx = canvas.getContext('2d');
+          ctx.translate(size.width / 2, size.height / 2);
+          ctx.rotate(Math.PI / 2); // 90°時計回り
+          ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+          URL.revokeObjectURL(url);
+          const type = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
+          canvas.toBlob(blob => {
+            if (!blob) { reject(new Error('画像を回転できませんでした')); return; }
+            resolve(new File([blob], file.name, { type, lastModified: Date.now() }));
+          }, type, 0.92);
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('画像を読み込めませんでした'));
+      };
+      img.src = url;
+    });
+  }
+
+  /**
+   * selectedFiles の idx 番目の写真を90°時計回りに回転させる（タップごとに90°）。
+   * ファイル自体を差し替えるので、その後の解析（「再解析する」を含む）には
+   * 回転後の画像が送られる。プレビューとサムネイルも回転後の画像で更新する。
+   */
+  async function rotatePhoto(idx, btn) {
+    const file = selectedFiles[idx];
+    if (!file) return;
+    if (btn) btn.disabled = true; // 回転処理中の二度押しで累積がずれないようにする
+    try {
+      const rotated = await rotateImageFile(file);
+      selectedFiles = replacePhotoAt(selectedFiles, idx, rotated);
+      if (idx === 0) {
+        selectedFile = rotated;
+        // プレビュー（1枚目）も回転後の画像に差し替える
+        const reader = new FileReader();
+        reader.onload = e => { $('previewImg').src = e.target.result; };
+        reader.readAsDataURL(rotated);
+      }
+      if (selectedFiles.length >= 2) {
+        renderPhotoThumbs();
+      } else {
+        // 1枚フロー: 自動解析の流れは変えず、回転後は既存の「再解析する」
+        // ボタンから回転後の画像で読み直せるよう、ボタンを表示する
+        $('btnAnalyze').style.display = '';
+      }
+    } catch (err) {
+      $('ocrText').textContent = `エラー: ${err.message ?? '画像を回転できませんでした'}`;
+      $('ocrResult').style.display = 'block';
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   /**
@@ -3480,6 +3619,14 @@ ${text}`;
   $('btnAnalyze').addEventListener('click', () => {
     if (selectedFiles.length > 0) analyzeReceipt(selectedFiles);
     else if (selectedFile) analyzeReceipt(selectedFile);
+  });
+
+  // プレビューの回転ボタン: 1枚目の写真を90°時計回りに回転させる
+  // （label 内のボタンなので、ファイル選択が開かないよう既定動作を止める）
+  $('btnRotatePreview').addEventListener('click', ev => {
+    ev.preventDefault();
+    ev.stopPropagation();
+    rotatePhoto(0, $('btnRotatePreview'));
   });
 </script>
 
