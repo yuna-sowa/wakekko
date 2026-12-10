@@ -3517,16 +3517,50 @@ ${text}`;
     showScreen('screen-history-detail');
   };
 
+  // 共有テキストを「人ごとにまとめる形」で組み立てる。
+  // 履歴（自分の記録）とは役割を分け、受け取る相手が自分の分だけ見れば済む形にする。
+  // itemShares: [{ name, shares: { key: 負担額 } }]、adj: { key: 調整額 } | null
+  // 各人の内訳（商品の負担額＋調整額）の合計は totals（支払合計）と一致する。
+  // 商品も調整額もない人のセクションは省略する。
+  function buildShareText(dateStr, storeName, members, totals, itemShares, adj) {
+    const total = members.reduce((s, m) => s + (totals[m.key] || 0), 0);
+    const header = `${dateStr}${storeName ? `　${storeName}` : ''}\n合計 ¥${total.toLocaleString()}`;
+    const sections = [];
+    members.forEach(m => {
+      const lines = [];
+      itemShares.forEach(it => {
+        const v = it.shares?.[m.key] || 0;
+        if (v > 0) lines.push(`・${it.name} ¥${v.toLocaleString()}`);
+      });
+      const adjV = adj ? (adj[m.key] || 0) : 0;
+      if (adjV !== 0) {
+        lines.push(`・調整額（税など） ${adjV > 0 ? '¥' : '−¥'}${Math.abs(adjV).toLocaleString()}`);
+      }
+      if (lines.length === 0) return;
+      sections.push(`${m.label}　¥${(totals[m.key] || 0).toLocaleString()}\n${lines.join('\n')}`);
+    });
+    return [header, ...sections].join('\n\n');
+  }
+
   window.shareHistoryEntry = async function(idx) {
     const entry = loadHistory()[idx];
     if (!entry || !entry.splitTotals || !entry.members) return;
 
     const dateStr = new Date(entry.date).toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' });
-    const storeStr = entry.storeName ? `\n${entry.storeName}` : '';
-    const itemLines = entry.items.map(it => `${it.name}　¥${it.price.toLocaleString()}`).join('\n');
-    const memberLines = entry.members.map(m => `${m.label}　→　¥${(entry.splitTotals[m.key] || 0).toLocaleString()}`).join('\n');
 
-    const text = `わけっこ　割り勘結果 🧾\n${dateStr}${storeStr}\n\n【品目】\n${itemLines}\n\n【割り勘】\n${memberLines}`;
+    // 商品ごとの負担額（shares）を持つ履歴は人ごとにまとめる形で共有する。
+    // shares を持たない過去形式の履歴は内訳が作れないため従来形式のままにする。
+    const hasShares = entry.items.some(it => it.shares && Object.keys(it.shares).length > 0);
+    let text;
+    if (hasShares) {
+      text = buildShareText(dateStr, entry.storeName || '', entry.members, entry.splitTotals,
+        entry.items, entry.adjRow ? entry.adjRow.adj : null);
+    } else {
+      const storeStr = entry.storeName ? `\n${entry.storeName}` : '';
+      const itemLines = entry.items.map(it => `${it.name}　¥${it.price.toLocaleString()}`).join('\n');
+      const memberLines = entry.members.map(m => `${m.label}　→　¥${(entry.splitTotals[m.key] || 0).toLocaleString()}`).join('\n');
+      text = `わけっこ　割り勘結果 🧾\n${dateStr}${storeStr}\n\n【品目】\n${itemLines}\n\n【割り勘】\n${memberLines}`;
+    }
 
     if (navigator.share) {
       try { await navigator.share({ text }); } catch (e) {}
@@ -3563,15 +3597,21 @@ ${text}`;
 
     updateHistorySplitResult();
     const totals = calcCurrentTotals();
+    // 調整額（税など）の按分内訳。条件は calcCurrentTotals と同じにして、
+    // 各人の内訳合計が支払合計（totals）と一致するようにする。
+    const hasUnassignedQty = items.some(it =>
+      it.quantity > 1 && it.useQtyMode && !it.splitAll &&
+      MEMBERS.reduce((s, m) => s + (it.qty?.[m.key] || 0), 0) < it.quantity
+    );
+    const adjRow = (receiptTotal > 0 && !hasUnassignedQty)
+      ? calcSplitByReceipt(items, receiptTotal).adjRow
+      : null;
 
     const dateStr = new Date().toLocaleDateString('ja-JP', { month: 'long', day: 'numeric' });
     const storeName = currentParsedResult?.storeName || '';
-    const storeStr = storeName ? `\n${storeName}` : '';
+    const itemShares = items.map((it, idx) => ({ name: it.name, shares: calcShares(it, idx) }));
 
-    const itemLines = items.map(it => `${it.name}　¥${it.price.toLocaleString()}`).join('\n');
-    const memberLines = MEMBERS.map(m => `${m.label}　→　¥${totals[m.key].toLocaleString()}`).join('\n');
-
-    const text = `わけっこ　割り勘結果 🧾\n${dateStr}${storeStr}\n\n【品目】\n${itemLines}\n\n【割り勘】\n${memberLines}`;
+    const text = buildShareText(dateStr, storeName, MEMBERS, totals, itemShares, adjRow ? adjRow.adj : null);
 
     if (navigator.share) {
       try { await navigator.share({ text }); } catch (e) { /* キャンセル等 */ }
