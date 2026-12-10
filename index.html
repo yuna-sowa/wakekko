@@ -1172,6 +1172,11 @@
       margin-right: 12px;
     }
     .h-item-price { font-weight: 700; color: #5A4A40; flex-shrink: 0; }
+    .h-item-shares {
+      font-size: 11px;
+      color: #B8A8A0;
+      margin: -3px 0 7px 10px;
+    }
     .h-item-more {
       font-size: 11px;
       color: #B8A8A0;
@@ -3308,6 +3313,16 @@ ${text}`;
   const HISTORY_KEY = 'wakekko_history';
   const HISTORY_MAX = 3;
 
+  // 履歴に保存する商品1件分を作る。shares は calcShares の結果のうち
+  // 負担額が 0 より大きいメンバーだけを { key: 金額 } の形で持つ
+  // （履歴詳細で「Aさん ¥500　Bさん ¥500」のように表示するため）。
+  function buildHistoryItem(it, idx) {
+    const sh = calcShares(it, idx);
+    const shares = {};
+    MEMBERS.forEach(m => { if ((sh[m.key] || 0) > 0) shares[m.key] = sh[m.key]; });
+    return { name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null, shares };
+  }
+
   function saveToHistory(result) {
     if (!result || !result.items || result.items.length === 0) return;
     const history = loadHistory();
@@ -3317,7 +3332,11 @@ ${text}`;
       date: new Date().toISOString(),
       storeName: result.storeName || '',
       totalAmount: result.totalAmount || 0,
-      items: result.items.map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null })),
+      members: MEMBERS.map(m => ({ key: m.key, label: m.label, box: m.box })),
+      // この時点では割り振り未設定のため calcShares の既定（全額「自分」）で保存し、
+      // 実際の割り振りは updateHistorySplitResult がその都度上書きする
+      items: result.items.map((it, idx) => buildHistoryItem(
+        { name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null, checked: {}, qty: {}, splitAll: false, useQtyMode: false }, idx)),
     });
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_MAX)));
   }
@@ -3349,14 +3368,26 @@ ${text}`;
     // 商品の追加・編集・削除も履歴に反映する。
     // 従来は作成時（レシート読み込み時）の items のスナップショットのまま
     // 更新されず、後から追加した商品名が履歴に出なかった。
-    // items が変わっている場合だけ同期し、あわせて合計も明細の合計に合わせる
+    // items（割り振り shares を含む）が変わっている場合だけ同期する。
+    // 合計は商品そのものが変わった場合だけ明細の合計に合わせる
     // （無編集の場合はレシート印字の合計 totalAmount をそのまま保持する）。
-    const currentItems = items.map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null }));
-    const savedItems = (entry.items || []).map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null }));
+    const currentItems = items.map((it, idx) => buildHistoryItem(it, idx));
+    const savedItems = (entry.items || []).map(it => ({ name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null, shares: it.shares || {} }));
     if (JSON.stringify(currentItems) !== JSON.stringify(savedItems)) {
+      const stripShares = list => list.map(it => ({ name: it.name, price: it.price, quantity: it.quantity, note: it.note }));
+      const itemsChanged = JSON.stringify(stripShares(currentItems)) !== JSON.stringify(stripShares(savedItems));
       entry.items = currentItems;
-      entry.totalAmount = currentItems.reduce((s, it) => s + it.price, 0);
+      if (itemsChanged) entry.totalAmount = currentItems.reduce((s, it) => s + it.price, 0);
     }
+    // 調整額（税など）の按分内訳も保存する（splitTotals にはこの按分が含まれるため、
+    // 履歴詳細でも内訳が追えるようにする）。条件は calcCurrentTotals と同じ。
+    const hasUnassignedQty = items.some(it =>
+      it.quantity > 1 && it.useQtyMode &&
+      MEMBERS.reduce((s, m) => s + (it.qty?.[m.key] || 0), 0) < it.quantity
+    );
+    entry.adjRow = (receiptTotal > 0 && !hasUnassignedQty)
+      ? (calcSplitByReceipt(items, receiptTotal).adjRow || null)
+      : null;
     localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
   }
 
@@ -3440,9 +3471,33 @@ ${text}`;
       splitHtml = `<div class="totals-grid" style="margin-bottom:16px">${boxes}</div>`;
     }
 
+    // 商品ごとの割り振り（誰がいくら負担したか）の行を作る。
+    // shares を持たない過去の履歴では空文字になり、従来通りの表示になる。
+    const sharesLine = (shares, signed) => {
+      if (!shares || !entry.members) return '';
+      const parts = entry.members
+        .filter(m => signed ? (shares[m.key] || 0) !== 0 : (shares[m.key] || 0) > 0)
+        .map(m => {
+          const v = shares[m.key];
+          const amt = signed
+            ? `${v > 0 ? '＋¥' : '−¥'}${Math.abs(v).toLocaleString()}`
+            : `¥${v.toLocaleString()}`;
+          return `${esc(m.label)} ${amt}`;
+        });
+      return parts.length ? `<div class="h-item-shares">${parts.join('　')}</div>` : '';
+    };
+
     const allItems = entry.items
-      .map(it => `<div class="h-item-row"><span class="h-item-name">${esc(it.name)}</span><span class="h-item-price">¥${it.price.toLocaleString()}</span></div>`)
+      .map(it => `<div class="h-item-row"><span class="h-item-name">${esc(it.name)}</span><span class="h-item-price">¥${it.price.toLocaleString()}</span></div>`
+        + sharesLine(it.shares, false))
       .join('');
+
+    let adjHtml = '';
+    if (entry.adjRow) {
+      const sign = entry.adjRow.total > 0 ? '＋' : '−';
+      adjHtml = `<div class="h-item-row"><span class="h-item-name">調整額（税など）</span><span class="h-item-price">${sign}¥${Math.abs(entry.adjRow.total).toLocaleString()}</span></div>`
+        + sharesLine(entry.adjRow.adj, true);
+    }
 
     const shareBtn = (entry.splitTotals && entry.members)
       ? `<button class="btn-share" style="margin-top:20px" onclick="shareHistoryEntry(${idx})">結果を共有する</button>`
@@ -3456,7 +3511,7 @@ ${text}`;
         </div>
         <div class="h-store">${esc(entry.storeName) || '店名不明'}</div>
         ${splitHtml}
-        <div class="h-items h-detail-all-items">${allItems}</div>
+        <div class="h-items h-detail-all-items">${allItems}${adjHtml}</div>
         ${shareBtn}
       </div>`;
     showScreen('screen-history-detail');
