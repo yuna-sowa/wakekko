@@ -2431,7 +2431,7 @@
     <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none">
 
     <!-- 長いレシート向けの撮影ガイド -->
-    <div class="photo-guide">📸 長いレシートは2〜3枚に分けて撮ってもOK。そのときは、つなぎ目で1〜2品だけ重なるように撮ってね</div>
+    <div class="photo-guide">✂️ 長いレシートは2〜3枚に分けて撮ってもOK。そのときは、つなぎ目で1〜2品だけ重なるように撮ってね</div>
 
     <div class="retake-row">
       <button class="btn-retake" id="btnRetake">📷 カメラで撮り直す</button>
@@ -4577,7 +4577,9 @@ ${text}`;
     if (video) video.srcObject = null;
   }
 
-  function openCameraScreen() {
+  let cameraReturnScreen = 'screen-start';
+  function openCameraScreen(returnScreen = 'screen-start') {
+    cameraReturnScreen = returnScreen;
     showScreen('screen-camera');
     $('tabCamera').classList.add('active');
     $('tabLibrary').classList.remove('active');
@@ -4612,16 +4614,16 @@ ${text}`;
   }
 
   // スタート画面の「レシートを読み込む」→ カメラ画面を開く
-  $('btnGoUpload').addEventListener('click', openCameraScreen);
+  $('btnGoUpload').addEventListener('click', () => openCameraScreen());
 
   // 読み込み画面からカメラで撮り直す
-  $('btnRetake').addEventListener('click', openCameraScreen);
+  $('btnRetake').addEventListener('click', () => openCameraScreen('screen-upload'));
 
   // 読み込み画面から写真を選び直す
   $('btnReselect').addEventListener('click', () => { $('fileInput').value = ''; $('fileInput').click(); });
 
   // カメラ画面: 閉じる
-  $('btnCameraClose').addEventListener('click', () => { stopCamera(); showScreen('screen-start'); });
+  $('btnCameraClose').addEventListener('click', () => { stopCamera(); showScreen(cameraReturnScreen); });
 
   // タブ切り替え
   $('tabCamera').addEventListener('click',  () => switchCameraTab('camera'));
