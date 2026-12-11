@@ -1204,6 +1204,30 @@
       line-height: 1.9;
       margin-top: 8px;
     }
+    /* FAQ内の画面モック（実際のUI部品をそのまま流用、操作は不可） */
+    .faq-mock {
+      background: #FDF6EE;
+      border: 1px solid #F0E0D0;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin: 10px 0 4px;
+      pointer-events: none;
+    }
+    .faq-mock-item {
+      font-size: 14px;
+      font-weight: 700;
+      color: #333333;
+      margin-bottom: 8px;
+    }
+    .faq-highlight {
+      outline: 3px solid #C9673A;
+      outline-offset: 2px;
+    }
+    .faq-mock-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
     .settings-about {
       font-size: 13px;
       color: #7A6353;
@@ -1926,6 +1950,36 @@
 
     <div class="settings-card">
       <div class="settings-card-title">よくある質問</div>
+      <details class="faq-item">
+        <summary>同じものを複数買ったときは？</summary>
+        <div class="faq-answer">個数が2個以上の品目では「個数を振り分ける」ボタンが出ます。押すと、誰が何個買ったかを＋−で振り分けられます。
+          <div class="faq-mock">
+            <div class="faq-mock-item">ヨーグルト ×3</div>
+            <button class="qty-mode-btn faq-highlight">個数を振り分ける</button>
+          </div>
+          <div class="faq-mock">
+            <div class="qty-remaining complete">✓ 全3個を割り当て済み</div>
+            <div class="qty-checks">
+              <div class="qty-row"><span class="qty-label cl-me">自分</span><span class="qty-ctrl"><button class="qty-btn">−</button><span class="qty-num">2</span><button class="qty-btn">＋</button></span></div>
+              <div class="qty-row"><span class="qty-label cl-a">Aさん</span><span class="qty-ctrl"><button class="qty-btn">−</button><span class="qty-num">1</span><button class="qty-btn">＋</button></span></div>
+            </div>
+          </div>
+        </div>
+      </details>
+      <details class="faq-item">
+        <summary>みんなで均等に割りたいときは？</summary>
+        <div class="faq-answer">品目を開いて「みんなで割る」を押すと、全員で等分になります。ピザやお惣菜など、みんなで食べたものに便利です。
+          <div class="faq-mock">
+            <div class="faq-mock-item">ピザ マルゲリータ</div>
+            <div class="faq-mock-pills">
+              <span class="qty-label cl-me">自分</span>
+              <span class="qty-label cl-a">Aさん</span>
+              <span class="qty-label cl-b">Bさん</span>
+            </div>
+            <button class="btn-all active faq-highlight">みんなで割る（3人）</button>
+          </div>
+        </div>
+      </details>
       <details class="faq-item">
         <summary>読み取りがずれたらどうする？</summary>
         <div class="faq-answer">合計が合わないときは警告が出ます。金額は割り勘リストに追加したあとでも修正できます。写真はまっすぐ明るい場所で撮ると読み取りやすくなります。長いレシートは2〜3枚に分けて撮るのもおすすめです。</div>
