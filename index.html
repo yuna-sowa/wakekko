@@ -1285,6 +1285,8 @@
       padding: 28px 24px 24px;
       max-width: 400px;
       width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
       box-shadow: 0 12px 40px rgba(120,80,50,0.25);
     }
     .onboarding-title {
@@ -2023,18 +2025,36 @@
       <div class="howto-num">1</div>
       <div class="howto-text">人数を選ぶ
         <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでね。</div>
+        <div class="faq-mock">
+          <div class="member-stepper">
+            <button class="stepper-btn">−</button>
+            <div class="stepper-display"><span>3</span><span class="stepper-unit">人</span></div>
+            <button class="stepper-btn faq-highlight">＋</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="howto-step">
       <div class="howto-num">2</div>
       <div class="howto-text">レシートを撮る
         <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れるよ。</div>
+        <div class="faq-mock" style="display:flex">
+          <button class="btn-start faq-highlight"><span class="btn-start-icon">🧾</span><span>レシートを読み込む</span></button>
+        </div>
       </div>
     </div>
     <div class="howto-step">
       <div class="howto-num">3</div>
       <div class="howto-text">品目ごとに誰の分か選ぶ
         <div class="howto-sub">読み取れた品目を確認して、誰が買ったものか選ぶだけ。1人あたりの金額が自動で計算されるよ。結果はそのまま共有できるよ。</div>
+        <div class="faq-mock">
+          <div class="faq-mock-item">ピザ マルゲリータ　¥1,200</div>
+          <div class="faq-mock-pills">
+            <span class="qty-label cl-me faq-highlight">自分</span>
+            <span class="qty-label cl-a">Aさん</span>
+            <span class="qty-label cl-b">Bさん</span>
+          </div>
+        </div>
       </div>
     </div>
     <button class="btn-onboarding-start" id="btnOnboardingStart">はじめる</button>
