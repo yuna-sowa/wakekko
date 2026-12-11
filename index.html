@@ -2031,16 +2031,17 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      background: linear-gradient(135deg, #C9673A, #D97E4A);
+      background: #fff;
+      border: 1.5px solid #E8D8CC;
+      border-left: 6px solid #C9673A;
       border-radius: 16px;
       padding: 14px 18px;
-      color: #fff;
       margin-bottom: 4px;
     }
-    .ocr-header-store { font-size: 15px; font-weight: 700; line-height: 1.4; }
+    .ocr-header-store { font-size: 15px; font-weight: 700; line-height: 1.4; color: #5A4030; }
     .ocr-header-total { text-align: right; flex-shrink: 0; }
-    .ocr-header-total-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; opacity: 0.85; }
-    .ocr-header-total-amount { font-size: 20px; font-weight: 900; line-height: 1.3; }
+    .ocr-header-total-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #A98A76; }
+    .ocr-header-total-amount { font-size: 20px; font-weight: 900; line-height: 1.3; color: #C9673A; }
     .ocr-warning {
       background: #FFF3D6;
       border: 1.5px solid #F0C75E;
@@ -2886,11 +2887,13 @@
         // totalUnverifiable を、汎用フローが subtotalMismatch を返す）
         let warningRow = '';
         if (currentParsedResult.subtotalMismatch) {
-          warningRow = `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート小計 ¥${(currentParsedResult.subtotal || 0).toLocaleString()}）。割引の反映漏れや読み取りミスがないか確認してください</div>`;
+          warningRow = currentParsedResult.subtotal
+            ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート小計 ¥${currentParsedResult.subtotal.toLocaleString()}）。割引の反映漏れや読み取りミスがないか確認してください</div>`
+            : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート合計 ¥${(currentParsedResult.totalAmount || 0).toLocaleString()}）。読み取りミスがないか確認してください</div>`;
         } else if (currentParsedResult.totalMismatch) {
           warningRow = currentParsedResult.totalAmount
-            ? `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${currentParsedResult.totalAmount.toLocaleString()}）</div>`
-            : `<div class="ocr-parsed-item ocr-meta"><span>⚠ 注意</span><span>合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}）。レシートの合計は読み取れませんでした</div>`;
+            ? `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${currentParsedResult.totalAmount.toLocaleString()}）</div>`
+            : `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}）。レシートの合計は読み取れませんでした</div>`;
         } else if (currentParsedResult.totalUnverifiable) {
           // レシートの合計自体を読み取れず照合できなかった場合も、黙って通さず知らせる
           warningRow = `<div class="ocr-warning">⚠ レシートの合計を読み取れなかったため、合計を確認できませんでした。金額を見直してください</div>`;
@@ -3487,10 +3490,19 @@ ${text}`;
    */
   function checkSubtotalMismatch(items, subtotal, totalAmount) {
     const sum = (items ?? []).reduce((a, it) => a + (Number(it.price) || 0), 0);
-    if (!(subtotal > 0) || !(totalAmount > 0)) return { mismatch: false, sum };
-    if (sum === subtotal || sum === totalAmount) return { mismatch: false, sum };
-    if (totalAmount < subtotal) return { mismatch: false, sum };
-    return { mismatch: true, sum };
+    if (!(totalAmount > 0)) return { mismatch: false, sum };
+    if (subtotal > 0) {
+      if (sum === subtotal || sum === totalAmount) return { mismatch: false, sum };
+      if (totalAmount < subtotal) return { mismatch: false, sum };
+      return { mismatch: true, sum };
+    }
+    // 小計が取れていない場合は合計と大まかに照合する。外税でも差額は
+    // 消費税分（最大10%程度）に収まるはずで、それを超えて合計より小さい、
+    // または合計を大きく上回る場合は読み取りミスの可能性が高い
+    if (sum === totalAmount) return { mismatch: false, sum };
+    if (totalAmount - sum > sum * 0.12) return { mismatch: true, sum };
+    if (sum - totalAmount > totalAmount * 0.15) return { mismatch: true, sum };
+    return { mismatch: false, sum };
   }
 
   /**
@@ -3521,6 +3533,9 @@ ${multiPhotoNote}
   - name: 商品名（記号・コード類を除いた読みやすい名前）
   - price: 割引・クーポン適用後の正の整数
 - TEL・ポイント・消費税・日時などはitemsに含めない
+- 「商品券」「お預り」「お釣り」「現金」「クレジット」など支払い方法・精算の行は商品ではないのでitemsに含めない。これらは値引きではないため、小計の後にあっても subtotal は小計の金額をそのまま返すこと
+- 「小　計」のように文字の間に空白が入った表記も小計である
+- 商品行の先頭にある数字やコード（例: 「037406ラ)グッズ1000」の「037406ラ)」）は部門コード等であり商品名に含めない。金額はその行の右端の金額を使い、前の行の金額を繰り返さないこと。同じ商品名でも金額が違う行は、それぞれの行の金額で別々に抽出すること
 - 割引・クーポンは該当商品の価格に反映させ、itemsには含めない
 
 ## 金額の読み方
