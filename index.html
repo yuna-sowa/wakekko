@@ -1228,6 +1228,178 @@
       gap: 8px;
       flex-wrap: wrap;
     }
+    /* 初回説明用の画面まるごとモック（スマホ枠） */
+    .phone-mock {
+      border: 2px solid #E8D8CC;
+      border-radius: 26px;
+      background: linear-gradient(170deg, #FDF6EE 0%, #FAF0E6 45%, #F5E8DC 100%);
+      padding: 18px 16px;
+      margin-top: 10px;
+      pointer-events: none;
+      text-align: center;
+    }
+    .pm-tagline {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7A6353;
+      line-height: 1.7;
+      margin-bottom: 12px;
+    }
+    .pm-receipt {
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 14px rgba(180,130,100,0.14);
+      padding: 12px 16px;
+      margin: 0 auto 14px;
+      max-width: 230px;
+      font-size: 12px;
+      color: #555555;
+      text-align: left;
+    }
+    .pm-receipt-head {
+      text-align: center;
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: #B8A090;
+      margin-bottom: 8px;
+    }
+    .pm-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 3px 0;
+    }
+    .pm-total {
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px dashed #E8D8CC;
+      margin-top: 8px;
+      padding-top: 8px;
+      font-weight: 700;
+      color: #333333;
+    }
+    .pm-logo {
+      font-size: 30px;
+      font-weight: 700;
+      color: #C9673A;
+      letter-spacing: 4px;
+      margin-bottom: 12px;
+    }
+    .pm-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #7D6552;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+    .pm-cta-row {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .pm-btn-history {
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.9);
+      border: 1.5px solid #E8D8CC;
+      border-radius: 100px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: #7A6353;
+    }
+    .pm-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .pm-back {
+      font-size: 11px;
+      font-weight: 700;
+      color: #7A6353;
+      background: rgba(255,255,255,0.9);
+      border: 1.5px solid #E8D8CC;
+      border-radius: 999px;
+      padding: 4px 12px;
+    }
+    .pm-header-logo {
+      flex: 1;
+      font-size: 17px;
+      font-weight: 700;
+      color: #C9673A;
+      letter-spacing: 3px;
+      margin-right: 64px;
+    }
+    .pm-photo {
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 4px 14px rgba(180,130,100,0.14);
+      padding: 16px 20px;
+      margin: 0 auto 14px;
+      max-width: 210px;
+      text-align: left;
+      transform: rotate(-1.5deg);
+    }
+    .pm-photo-store {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #333333;
+      margin-bottom: 10px;
+    }
+    .pm-photo-line {
+      height: 7px;
+      border-radius: 4px;
+      background: #EFE4D8;
+      margin-bottom: 8px;
+    }
+    .pm-items {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(180,130,100,0.08);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      color: #333333;
+      text-align: left;
+    }
+    .pm-item-card {
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 2px 10px rgba(180,130,100,0.08);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      text-align: left;
+    }
+    .pm-totals {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pm-total-box {
+      flex: 1;
+      background: #fff;
+      border-radius: 14px;
+      box-shadow: 0 2px 10px rgba(180,130,100,0.08);
+      padding: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7A6353;
+    }
+    .pm-total-box .pm-yen {
+      font-size: 17px;
+      color: #333333;
+      margin-top: 2px;
+    }
+    .pm-btn-share {
+      width: 100%;
+      padding: 14px;
+      background: #fff;
+      border: 1.5px solid #C9673A;
+      border-radius: 100px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: #C9673A;
+    }
     .settings-about {
       font-size: 13px;
       color: #7A6353;
@@ -1318,6 +1490,12 @@
       letter-spacing: 1px;
     }
     .btn-onboarding-start:active { opacity: 0.8; }
+    .onboarding-card .howto-step { flex-direction: column; }
+    .howto-head {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
 
     #screen-history {
       min-height: 100vh;
@@ -2032,48 +2210,96 @@
     <div class="onboarding-title">わけっこ</div>
     <div class="onboarding-sub">レシートを撮るだけで、みんなでかんたん割り勘。</div>
     <div class="howto-step">
-      <div class="howto-num">1</div>
-      <div class="howto-text">人数を選ぶ
-        <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでね。</div>
-        <div class="faq-mock">
-          <div class="member-stepper">
-            <button class="stepper-btn">−</button>
-            <div class="stepper-display"><span>3</span><span class="stepper-unit">人</span></div>
-            <button class="stepper-btn faq-highlight">＋</button>
-          </div>
+      <div class="howto-head">
+        <div class="howto-num">1</div>
+        <div class="howto-text">人数を選ぶ
+          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでね。</div>
+        </div>
+      </div>
+      <div class="phone-mock">
+        <div class="pm-tagline">レシートを読み込んで<br>かんたん割り勘</div>
+        <div class="pm-receipt">
+          <div class="pm-receipt-head">RECEIPT</div>
+          <div class="pm-row"><span>ピザ マルゲリータ</span><span>¥1,200</span></div>
+          <div class="pm-row"><span>生ビール ×3</span><span>¥1,500</span></div>
+          <div class="pm-row"><span>カルボナーラ</span><span>¥980</span></div>
+          <div class="pm-total"><span>合計</span><span>¥4,780</span></div>
+        </div>
+        <div class="pm-logo">わけっこ</div>
+        <div class="pm-label">何人で割り勘？</div>
+        <div class="member-stepper">
+          <button class="stepper-btn">−</button>
+          <div class="stepper-display"><span>3</span><span class="stepper-unit">人</span></div>
+          <button class="stepper-btn faq-highlight">＋</button>
+        </div>
+        <div class="pm-cta-row">
+          <button class="btn-start"><span class="btn-start-icon">🧾</span><span>レシートを読み込む</span></button>
+          <button class="pm-btn-history">履歴</button>
         </div>
       </div>
     </div>
     <div class="howto-step">
-      <div class="howto-num">2</div>
-      <div class="howto-text">レシートを撮る
-        <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れるよ。</div>
-        <div class="faq-mock" style="display:flex">
-          <button class="btn-start faq-highlight"><span class="btn-start-icon">🧾</span><span>レシートを読み込む</span></button>
+      <div class="howto-head">
+        <div class="howto-num">2</div>
+        <div class="howto-text">レシートを撮る
+          <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れるよ。</div>
         </div>
+      </div>
+      <div class="phone-mock">
+        <div class="pm-header"><span class="pm-back">← もどる</span><span class="pm-header-logo">わけっこ</span></div>
+        <div class="pm-photo">
+          <div class="pm-photo-store">スーパー ○○店</div>
+          <div class="pm-photo-line" style="width:85%"></div>
+          <div class="pm-photo-line" style="width:70%"></div>
+          <div class="pm-photo-line" style="width:90%"></div>
+          <div class="pm-photo-line" style="width:60%"></div>
+          <div class="pm-photo-line" style="width:75%"></div>
+          <div class="pm-total"><span>合計</span><span>¥3,680</span></div>
+        </div>
+        <button class="btn-analyze faq-highlight">この写真で解析する</button>
       </div>
     </div>
     <div class="howto-step">
-      <div class="howto-num">3</div>
-      <div class="howto-text">読み取り結果を確認して進む
-        <div class="howto-sub">品目と金額を確認して、このボタンを押してね。金額がずれていたら、後からでも修正できるよ。</div>
-        <div class="faq-mock">
-          <button class="btn-analyze faq-highlight">割り勘リストに追加して進む →</button>
+      <div class="howto-head">
+        <div class="howto-num">3</div>
+        <div class="howto-text">読み取り結果を確認して進む
+          <div class="howto-sub">品目と金額を確認して、このボタンを押してね。金額がずれていたら、後からでも修正できるよ。</div>
         </div>
+      </div>
+      <div class="phone-mock">
+        <div class="pm-header"><span class="pm-back">← もどる</span><span class="pm-header-logo">わけっこ</span></div>
+        <div class="pm-items">
+          <div class="pm-row"><span>ピザ マルゲリータ</span><span>¥1,200</span></div>
+          <div class="pm-row"><span>生ビール ×3</span><span>¥1,500</span></div>
+          <div class="pm-row"><span>カルボナーラ</span><span>¥980</span></div>
+          <div class="pm-total"><span>合計</span><span>¥3,680</span></div>
+        </div>
+        <button class="btn-analyze faq-highlight">割り勘リストに追加して進む →</button>
       </div>
     </div>
     <div class="howto-step">
-      <div class="howto-num">4</div>
-      <div class="howto-text">品目ごとに誰の分か選ぶ
-        <div class="howto-sub">誰が買ったものか選ぶだけ。1人あたりの金額が自動で計算されるよ。結果はそのまま共有できるよ。</div>
-        <div class="faq-mock">
+      <div class="howto-head">
+        <div class="howto-num">4</div>
+        <div class="howto-text">品目ごとに誰の分か選ぶ
+          <div class="howto-sub">誰が買ったものか選ぶだけ。1人あたりの金額が自動で計算されるよ。結果はそのまま共有できるよ。</div>
+        </div>
+      </div>
+      <div class="phone-mock">
+        <div class="pm-header"><span class="pm-back">← もどる</span><span class="pm-header-logo">わけっこ</span></div>
+        <div class="pm-item-card">
           <div class="faq-mock-item">ピザ マルゲリータ　¥1,200</div>
           <div class="faq-mock-pills">
             <span class="qty-label cl-me faq-highlight">自分</span>
             <span class="qty-label cl-a">Aさん</span>
             <span class="qty-label cl-b">Bさん</span>
           </div>
+          <button class="btn-all">みんなで割る（3人）</button>
         </div>
+        <div class="pm-totals">
+          <div class="pm-total-box">自分<div class="pm-yen">¥1,840</div></div>
+          <div class="pm-total-box">Aさん<div class="pm-yen">¥1,840</div></div>
+        </div>
+        <button class="pm-btn-share">結果を共有する</button>
       </div>
     </div>
     <button class="btn-onboarding-start" id="btnOnboardingStart">はじめる</button>
