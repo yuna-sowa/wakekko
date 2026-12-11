@@ -1209,6 +1209,40 @@
       color: #7A6353;
       line-height: 1.9;
     }
+    .howto-step {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px dashed #E8D8CC;
+    }
+    .howto-step:first-of-type { border-top: none; padding-top: 0; }
+    .howto-step:last-of-type { padding-bottom: 0; }
+    .howto-num {
+      flex-shrink: 0;
+      width: 24px; height: 24px;
+      border-radius: 50%;
+      background: #C9673A;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 1px;
+    }
+    .howto-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: #333333;
+      line-height: 1.6;
+    }
+    .howto-sub {
+      font-size: 13px;
+      font-weight: 400;
+      color: #7A6353;
+      line-height: 1.8;
+    }
 
     #screen-history {
       min-height: 100vh;
@@ -1813,6 +1847,28 @@
         <span>メンバー名の編集</span>
         <span class="settings-badge">🔒 有料プラン</span>
       </button>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-title">使い方</div>
+      <div class="howto-step">
+        <div class="howto-num">1</div>
+        <div class="howto-text">人数を選ぶ
+          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでね。</div>
+        </div>
+      </div>
+      <div class="howto-step">
+        <div class="howto-num">2</div>
+        <div class="howto-text">レシートを撮る
+          <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れるよ。</div>
+        </div>
+      </div>
+      <div class="howto-step">
+        <div class="howto-num">3</div>
+        <div class="howto-text">品目ごとに誰の分か選ぶ
+          <div class="howto-sub">読み取れた品目を確認して、誰が買ったものか選ぶだけ。1人あたりの金額が自動で計算されるよ。結果はそのまま共有できるよ。</div>
+        </div>
+      </div>
     </div>
 
     <div class="settings-card">
