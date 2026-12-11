@@ -2565,6 +2565,7 @@
     });
     const target = $(id);
     if (target) target.style.display = ['screen-start', 'screen-upload', 'screen-camera', 'screen-history', 'screen-history-detail', 'screen-settings'].includes(id) ? 'flex' : 'block';
+    window.scrollTo(0, 0);
   }
 
   // ── OCR ──────────────────────────────────────────────────────
