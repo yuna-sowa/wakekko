@@ -2578,8 +2578,20 @@
    * 解析は自動では始めない。先に回転で向きを直してから解析できるようにし、
    * 解析（Vision OCR＋Claude）の課金も1回分で済むようにするため。
    */
-  function handleFile(file) {
+  // 選択直後に中身をメモリへコピーする。元のFileは時間が経つと
+  // 読めなくなることがあり（再解析時の読み込み失敗）、コピーなら安定する
+  async function copyFileToMemory(file) {
+    try {
+      const buf = await file.arrayBuffer();
+      return new File([buf], file.name || 'receipt.jpg', { type: file.type });
+    } catch (e) {
+      return file;
+    }
+  }
+
+  async function handleFile(file) {
     if (!file || !file.type.startsWith('image/')) return;
+    file = await copyFileToMemory(file);
     selectedFile = file;
     selectedFiles = [file];
     $('photoThumbs').style.display = 'none';
@@ -2608,10 +2620,11 @@
    * 2枚以上のときも自動で解析せず、サムネイル一覧で確認・取り外しが
    * できる状態にして「この写真で解析する」ボタンのタップを待つ。
    */
-  function handleFiles(fileList) {
-    const files = [...(fileList || [])].filter(f => f && f.type.startsWith('image/'));
-    if (files.length === 0) return;
-    if (files.length === 1) { handleFile(files[0]); return; }
+  async function handleFiles(fileList) {
+    const picked = [...(fileList || [])].filter(f => f && f.type.startsWith('image/'));
+    if (picked.length === 0) return;
+    if (picked.length === 1) { handleFile(picked[0]); return; }
+    const files = await Promise.all(picked.map(copyFileToMemory));
     selectedFiles = files;
     selectedFile = files[0];
 
@@ -3543,6 +3556,7 @@ ${multiPhotoNote}
 - 「商品券」「お預り」「お釣り」「現金」「クレジット」など支払い方法・精算の行は商品ではないのでitemsに含めない。これらは値引きではないため、小計の後にあっても subtotal は小計の金額をそのまま返すこと
 - 「小　計」のように文字の間に空白が入った表記も小計である
 - 商品行の先頭にある数字やコード（例: 「037406ラ)グッズ1000」の「037406ラ)」）は部門コード等であり商品名に含めない。金額はその行の右端の金額を使い、前の行の金額を繰り返さないこと。同じ商品名でも金額が違う行は、それぞれの行の金額で別々に抽出すること
+- OCRの都合で、金額が商品名の行から離れて後ろにまとまって現れることがある（例: 商品名が4行続いた後に「内内内内」と金額が4つ並ぶ）。その場合は、金額の並び順と商品行の並び順を1対1で対応させること。1行目だけ金額が付いていて残りの金額が後ろに並んでいる場合は、後ろの金額を2行目以降の商品に順番に対応させること。対応が取れれば、商品合計が小計と一致するはずなので、一致しない場合は対応のさせ方を見直すこと
 - 割引・クーポンは該当商品の価格に反映させ、itemsには含めない
 
 ## 金額の読み方
