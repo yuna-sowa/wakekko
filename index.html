@@ -2889,8 +2889,8 @@
         let warningRow = '';
         if (currentParsedResult.subtotalMismatch) {
           warningRow = currentParsedResult.subtotal
-            ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート小計 <span class="warn-amount">¥${currentParsedResult.subtotal.toLocaleString()}</span>）。割引の反映漏れや読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。次の画面で手動で追加・修正することもできます</div>`
-            : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート合計 <span class="warn-amount">¥${(currentParsedResult.totalAmount || 0).toLocaleString()}</span>）。読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。次の画面で手動で追加・修正することもできます</div>`;
+            ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート小計 <span class="warn-amount">¥${currentParsedResult.subtotal.toLocaleString()}</span>）。<br>割引の反映漏れや読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。<br>次の画面で手動で追加・修正することもできます。</div>`
+            : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート合計 <span class="warn-amount">¥${(currentParsedResult.totalAmount || 0).toLocaleString()}</span>）。<br>読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。<br>次の画面で手動で追加・修正することもできます。</div>`;
         } else if (currentParsedResult.totalMismatch) {
           warningRow = currentParsedResult.totalAmount
             ? `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート <span class="warn-amount">¥${currentParsedResult.totalAmount.toLocaleString()}</span>）</div>`
