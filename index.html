@@ -2876,12 +2876,18 @@
         ? photoTexts.map((t, i) => `--- 写真${i + 1} ---\n${t}`).join('\n')
         : (photoTexts[0] ?? '');
 
-      // OCRの生テキストは画面に表示しない（進捗・エラー表示にだけ使う）
+      // OCRの生テキストは通常表示しない。URLに &debug=1 を付けたときだけ
+      // 原因調査用に表示する
+      const isDebug = new URLSearchParams(window.location.search).get('debug') === '1';
+      if (isDebug) {
+        ocrText.textContent = text;
+        ocrText.style.display = 'block';
+      }
 
       // 5. Claude AI で商品・金額・店名・合計を抽出
       ocrParsed.innerHTML = '<div class="ocr-empty">読み取り中…</div>';
       currentParsedResult = await parseReceiptWithClaude(text, claudeKey, photoTexts); // グローバルに保持
-      ocrText.style.display = 'none';
+      if (!isDebug) ocrText.style.display = 'none';
 
       if (currentParsedResult.items.length > 0) {
         // 合計・小計の照合結果の注意行（コストコ専用フローが totalMismatch /
