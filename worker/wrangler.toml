@@ -1,0 +1,7 @@
+name = "wakekko-api"
+main = "index.js"
+compatibility_date = "2026-12-01"
+
+# シークレットはここに書かず、wrangler secret put で登録すること
+#   wrangler secret put GOOGLE_API_KEY
+#   wrangler secret put ANTHROPIC_API_KEY
