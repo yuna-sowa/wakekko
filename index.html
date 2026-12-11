@@ -1230,6 +1230,11 @@
     }
     /* 初回説明用の画面まるごとモック（スマホ枠） */
     .phone-mock {
+      height: 440px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow: hidden;
       border: 2px solid #E8D8CC;
       border-radius: 26px;
       background: linear-gradient(170deg, #FDF6EE 0%, #FAF0E6 45%, #F5E8DC 100%);
@@ -1293,6 +1298,7 @@
     }
     .pm-cta-row {
       display: flex;
+      flex-shrink: 0;
       gap: 10px;
       margin-top: 16px;
     }
@@ -1456,8 +1462,10 @@
       padding: 28px 24px 24px;
       max-width: 400px;
       width: 100%;
-      max-height: 92vh;
-      overflow-y: auto;
+      height: min(92vh, 720px);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       box-shadow: 0 12px 40px rgba(120,80,50,0.25);
     }
     .onboarding-title {
@@ -1490,26 +1498,23 @@
     }
     .btn-onboarding-start:active { opacity: 0.8; }
     .onboarding-card .howto-step { flex-direction: column; display: none; }
+    .onboarding-card .howto-head { min-height: 66px; }
     .onboarding-card .howto-step.active { display: flex; }
     .onboarding-nav {
       display: flex;
+      flex-direction: column;
       align-items: center;
       gap: 14px;
-      margin-top: 22px;
+      margin-top: 18px;
     }
-    .onboarding-nav .btn-onboarding-start { flex: 1; margin-top: 0; }
-    .btn-onboarding-back {
-      background: rgba(255,255,255,0.9);
-      border: 1.5px solid #E8D8CC;
-      border-radius: 999px;
-      font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
-      color: #7A6353;
-      padding: 13px 18px;
-      cursor: pointer;
+    .onboarding-nav .btn-onboarding-start { width: 100%; margin-top: 0; }
+    .onboarding-hint {
+      font-size: 12px;
+      color: #B8A090;
+      height: 48px;
+      display: flex;
+      align-items: center;
     }
-    .btn-onboarding-back:active { opacity: 0.6; }
     .onboarding-dots { display: flex; gap: 6px; }
     .onboarding-dot {
       width: 8px; height: 8px;
@@ -2329,9 +2334,9 @@
       </div>
     </div>
     <div class="onboarding-nav">
-      <button class="btn-onboarding-back" id="btnOnboardingBack" style="display:none">戻る</button>
       <div class="onboarding-dots" id="onboardingDots"></div>
-      <button class="btn-onboarding-start" id="btnOnboardingStart">次へ</button>
+      <div class="onboarding-hint" id="onboardingHint">スワイプして進んでください</div>
+      <button class="btn-onboarding-start" id="btnOnboardingStart" style="display:none">はじめる</button>
     </div>
   </div>
 </div>
@@ -4362,7 +4367,7 @@ ${text}`;
   });
 
   // 初回だけ使い方を表示する（履歴や設定が既にある既存ユーザーには出さない）
-  // 1項目ずつ「次へ」で進むページ形式
+  // 1項目ずつスワイプで進むページ形式
   let onboardingStep = 0;
   let onboardingFinishLabel = 'はじめる';
   const onboardingSteps = () => document.querySelectorAll('#onboardingOverlay .howto-step');
@@ -4370,11 +4375,11 @@ ${text}`;
     const steps = onboardingSteps();
     steps.forEach((el, i) => el.classList.toggle('active', i === onboardingStep));
     $('onboardingDots').innerHTML = [...steps].map((_, i) =>
-      `<span class="onboarding-dot${i === onboardingStep ? ' active' : ''}"></span>`).join('');
-    $('btnOnboardingBack').style.display = onboardingStep === 0 ? 'none' : '';
-    $('btnOnboardingStart').textContent =
-      onboardingStep === steps.length - 1 ? onboardingFinishLabel : '次へ';
-    document.querySelector('.onboarding-card').scrollTop = 0;
+      `<span class="onboarding-dot${i === onboardingStep ? ' active' : ''}" data-step="${i}"></span>`).join('');
+    const isLast = onboardingStep === steps.length - 1;
+    $('onboardingHint').style.display = isLast ? 'none' : '';
+    $('btnOnboardingStart').style.display = isLast ? '' : 'none';
+    $('btnOnboardingStart').textContent = onboardingFinishLabel;
   }
   function openOnboarding(finishLabel) {
     onboardingStep = 0;
@@ -4394,20 +4399,30 @@ ${text}`;
     openOnboarding('はじめる');
   })();
   $('btnOnboardingStart').addEventListener('click', () => {
-    if (onboardingStep < onboardingSteps().length - 1) {
-      onboardingStep++;
-      renderOnboarding();
-    } else {
-      localStorage.setItem('wakekko_onboarded', '1');
-      $('onboardingOverlay').classList.remove('show');
-    }
+    localStorage.setItem('wakekko_onboarded', '1');
+    $('onboardingOverlay').classList.remove('show');
   });
-  $('btnOnboardingBack').addEventListener('click', () => {
-    if (onboardingStep > 0) {
-      onboardingStep--;
+  // スワイプで前後のページへ（ドットのタップでも移動できる）
+  (function initOnboardingSwipe() {
+    const card = document.querySelector('.onboarding-card');
+    let startX = null;
+    card.addEventListener('touchstart', e => { startX = e.touches[0].clientX; }, { passive: true });
+    card.addEventListener('touchend', e => {
+      if (startX === null) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      startX = null;
+      if (Math.abs(dx) < 40) return;
+      const last = onboardingSteps().length - 1;
+      onboardingStep = Math.min(last, Math.max(0, onboardingStep + (dx < 0 ? 1 : -1)));
       renderOnboarding();
-    }
-  });
+    }, { passive: true });
+    $('onboardingDots').addEventListener('click', e => {
+      const dot = e.target.closest('.onboarding-dot');
+      if (!dot) return;
+      onboardingStep = parseInt(dot.dataset.step, 10);
+      renderOnboarding();
+    });
+  })();
   // 設定画面から初回の使い方画面をもう一度開く（確認・見返し用）
   $('btnShowHowto').addEventListener('click', () => openOnboarding('閉じる'));
   $('btnHistoryDetailBack').addEventListener('click', () => {
