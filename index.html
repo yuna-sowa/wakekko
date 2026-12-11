@@ -1083,6 +1083,133 @@
     }
 
     /* ========== 履歴画面 ========== */
+    /* ========== 設定画面 ========== */
+    .btn-settings {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      border: 1.5px solid #E8D8CC;
+      background: rgba(255,255,255,0.9);
+      color: #7A6353;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+    .btn-settings:active { opacity: 0.6; }
+    #screen-settings {
+      min-height: 100vh;
+      background: linear-gradient(170deg, #FDF6EE 0%, #FAF0E6 45%, #F5E8DC 100%);
+      display: none;
+      flex-direction: column;
+    }
+    .settings-body {
+      flex: 1;
+      padding: 20px 24px 56px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 480px;
+      margin: 0 auto;
+      width: 100%;
+    }
+    .settings-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: 0 2px 10px rgba(180,130,100,0.06);
+    }
+    .settings-card-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #7D6552;
+      letter-spacing: 2.5px;
+      margin-bottom: 12px;
+    }
+    .settings-plan-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: #333333;
+      margin-bottom: 4px;
+    }
+    .settings-plan-desc {
+      font-size: 13px;
+      color: #7A6353;
+      line-height: 1.8;
+    }
+    .settings-benefits {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px dashed #E8D8CC;
+      font-size: 13px;
+      color: #333333;
+      line-height: 2;
+    }
+    .settings-benefits .paid-label {
+      font-weight: 700;
+      color: #C9673A;
+    }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: #333333;
+      cursor: pointer;
+      padding: 4px 0;
+      text-align: left;
+    }
+    .settings-row:active { opacity: 0.6; }
+    .settings-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: #C9673A;
+      background: #FBEFE6;
+      border: 1px solid #F0D9C8;
+      border-radius: 999px;
+      padding: 3px 10px;
+      white-space: nowrap;
+    }
+    .faq-item {
+      border-top: 1px dashed #E8D8CC;
+      padding: 12px 0;
+    }
+    .faq-item:first-of-type { border-top: none; padding-top: 0; }
+    .faq-item summary {
+      font-size: 14px;
+      font-weight: 700;
+      color: #333333;
+      cursor: pointer;
+      list-style: none;
+    }
+    .faq-item summary::-webkit-details-marker { display: none; }
+    .faq-item summary::after {
+      content: '＋';
+      float: right;
+      color: #C9673A;
+      font-weight: 700;
+    }
+    .faq-item[open] summary::after { content: '−'; }
+    .faq-answer {
+      font-size: 13px;
+      color: #7A6353;
+      line-height: 1.9;
+      margin-top: 8px;
+    }
+    .settings-about {
+      font-size: 13px;
+      color: #7A6353;
+      line-height: 1.9;
+    }
+
     #screen-history {
       min-height: 100vh;
       background: #FFF5F5;
@@ -1562,6 +1689,12 @@
 
 <!-- ========== スタート画面 ========== -->
 <div id="screen-start">
+  <button class="btn-settings" id="btnSettings" aria-label="設定">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
   <div class="start-glow-top"></div>
   <div class="start-glow-br"></div>
   <div class="start-dot start-dot--1"></div>
@@ -1652,6 +1785,70 @@
     <div class="history-page-title">詳細</div>
   </div>
   <div class="history-body" id="historyDetailBody"></div>
+</div>
+
+<!-- ========== 設定画面 ========== -->
+<div id="screen-settings">
+  <div class="history-header">
+    <button class="btn-back" id="btnSettingsBack">← もどる</button>
+    <div class="history-page-title">設定</div>
+  </div>
+  <div class="settings-body">
+    <div class="settings-card">
+      <div class="settings-card-title">プラン</div>
+      <div class="settings-plan-name">無料プラン</div>
+      <div class="settings-plan-desc">レシート読み取り 月5回まで<br>割り勘は4人まで・履歴は直近3件</div>
+      <div class="settings-benefits">
+        <span class="paid-label">有料プラン（準備中）</span><br>
+        ・レシート読み取り無制限<br>
+        ・割り勘は8人まで<br>
+        ・メンバー名の編集<br>
+        ・履歴を全部残せる
+      </div>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-title">メンバー</div>
+      <button class="settings-row" id="btnMemberNames">
+        <span>メンバー名の編集</span>
+        <span class="settings-badge">🔒 有料プラン</span>
+      </button>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-title">よくある質問</div>
+      <details class="faq-item">
+        <summary>読み取りがずれたらどうする？</summary>
+        <div class="faq-answer">合計が合わないときは警告が出ます。金額は割り勘リストに追加したあとでも修正できます。写真はまっすぐ明るい場所で撮ると読み取りやすくなります。長いレシートは2〜3枚に分けて撮るのもおすすめです。</div>
+      </details>
+      <details class="faq-item">
+        <summary>どんなレシートに対応してる？</summary>
+        <div class="faq-answer">コストコ、スーパー、ホームセンターなどのレシートに対応しています。まとめ買い割引や％引きなどの値引きも自動で計算します。</div>
+      </details>
+      <details class="faq-item">
+        <summary>無料で何回まで使える？</summary>
+        <div class="faq-answer">無料プランはレシート読み取りが月5回まで、割り勘は4人まで、履歴は直近3件まで残ります。有料プランでは読み取り無制限・8人まで・履歴を全部残せるようになります（準備中）。</div>
+      </details>
+      <details class="faq-item">
+        <summary>データはどこに保存される？</summary>
+        <div class="faq-answer">履歴はこの端末の中だけに保存されます。レシートの画像は読み取りのために送信されますが、履歴がサーバーに保存されることはありません。</div>
+      </details>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-title">サポート</div>
+      <button class="settings-row" id="btnContact">
+        <span>お問い合わせ</span>
+        <span class="settings-badge">準備中</span>
+      </button>
+    </div>
+
+    <div class="settings-card">
+      <div class="settings-card-title">アプリについて</div>
+      <div class="settings-about">わけっこ<br>レシートを撮るだけで、みんなでかんたん割り勘。</div>
+    </div>
+  </div>
+  <div class="paid-toast" id="settingsToast">有料版で利用できます</div>
 </div>
 
 <!-- ========== レシート読み込み画面 ========== -->
@@ -1798,12 +1995,12 @@
     if (id !== 'screen-main' && $('screen-main')?.style.display !== 'none') {
       updateHistorySplitResult();
     }
-    ['screen-start', 'screen-upload', 'screen-main', 'screen-camera', 'screen-history', 'screen-history-detail'].forEach(s => {
+    ['screen-start', 'screen-upload', 'screen-main', 'screen-camera', 'screen-history', 'screen-history-detail', 'screen-settings'].forEach(s => {
       const el = $(s);
       if (el) el.style.display = 'none';
     });
     const target = $(id);
-    if (target) target.style.display = ['screen-start', 'screen-upload', 'screen-camera', 'screen-history', 'screen-history-detail'].includes(id) ? 'flex' : 'block';
+    if (target) target.style.display = ['screen-start', 'screen-upload', 'screen-camera', 'screen-history', 'screen-history-detail', 'screen-settings'].includes(id) ? 'flex' : 'block';
   }
 
   // ── OCR ──────────────────────────────────────────────────────
@@ -3649,6 +3846,20 @@ ${text}`;
     showScreen('screen-history');
   });
   $('btnHistoryBack').addEventListener('click', () => showScreen('screen-start'));
+
+  // 設定画面
+  let settingsToastTimer = null;
+  function showSettingsToast(message) {
+    const toast = $('settingsToast');
+    toast.textContent = message;
+    clearTimeout(settingsToastTimer);
+    toast.classList.add('show');
+    settingsToastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+  $('btnSettings').addEventListener('click', () => showScreen('screen-settings'));
+  $('btnSettingsBack').addEventListener('click', () => showScreen('screen-start'));
+  $('btnMemberNames').addEventListener('click', () => showSettingsToast('有料版で利用できます'));
+  $('btnContact').addEventListener('click', () => showSettingsToast('お問い合わせは準備中です'));
   $('btnHistoryDetailBack').addEventListener('click', () => {
     renderHistory();
     showScreen('screen-history');
