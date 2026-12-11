@@ -1918,6 +1918,10 @@
           <div class="howto-sub">読み取れた品目を確認して、誰が買ったものか選ぶだけ。1人あたりの金額が自動で計算されるよ。結果はそのまま共有できるよ。</div>
         </div>
       </div>
+      <button class="settings-row" id="btnShowHowto" style="margin-top:14px">
+        <span>初回の使い方画面をもう一度見る</span>
+        <span>›</span>
+      </button>
     </div>
 
     <div class="settings-card">
@@ -4004,11 +4008,16 @@ ${text}`;
       return;
     }
     $('onboardingOverlay').classList.add('show');
-    $('btnOnboardingStart').addEventListener('click', () => {
-      localStorage.setItem(KEY, '1');
-      $('onboardingOverlay').classList.remove('show');
-    });
   })();
+  $('btnOnboardingStart').addEventListener('click', () => {
+    localStorage.setItem('wakekko_onboarded', '1');
+    $('onboardingOverlay').classList.remove('show');
+  });
+  // 設定画面から初回の使い方画面をもう一度開く（確認・見返し用）
+  $('btnShowHowto').addEventListener('click', () => {
+    $('btnOnboardingStart').textContent = '閉じる';
+    $('onboardingOverlay').classList.add('show');
+  });
   $('btnHistoryDetailBack').addEventListener('click', () => {
     renderHistory();
     showScreen('screen-history');
