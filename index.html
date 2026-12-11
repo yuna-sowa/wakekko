@@ -2888,8 +2888,8 @@
         let warningRow = '';
         if (currentParsedResult.subtotalMismatch) {
           warningRow = currentParsedResult.subtotal
-            ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート小計 ¥${currentParsedResult.subtotal.toLocaleString()}）。割引の反映漏れや読み取りミスがないか確認してください</div>`
-            : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート合計 ¥${(currentParsedResult.totalAmount || 0).toLocaleString()}）。読み取りミスがないか確認してください</div>`;
+            ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート小計 ¥${currentParsedResult.subtotal.toLocaleString()}）。割引の反映漏れや読み取りミスがないか確認してください。再解析すると直る場合があります</div>`
+            : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート合計 ¥${(currentParsedResult.totalAmount || 0).toLocaleString()}）。読み取りミスがないか確認してください。再解析すると直る場合があります</div>`;
         } else if (currentParsedResult.totalMismatch) {
           warningRow = currentParsedResult.totalAmount
             ? `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${currentParsedResult.totalAmount.toLocaleString()}）</div>`
