@@ -1336,7 +1336,6 @@
       margin: 0 auto 14px;
       max-width: 210px;
       text-align: left;
-      transform: rotate(-1.5deg);
     }
     .pm-photo-store {
       text-align: center;
@@ -1490,7 +1489,34 @@
       letter-spacing: 1px;
     }
     .btn-onboarding-start:active { opacity: 0.8; }
-    .onboarding-card .howto-step { flex-direction: column; }
+    .onboarding-card .howto-step { flex-direction: column; display: none; }
+    .onboarding-card .howto-step.active { display: flex; }
+    .onboarding-nav {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 22px;
+    }
+    .onboarding-nav .btn-onboarding-start { flex: 1; margin-top: 0; }
+    .btn-onboarding-back {
+      background: rgba(255,255,255,0.9);
+      border: 1.5px solid #E8D8CC;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: #7A6353;
+      padding: 13px 18px;
+      cursor: pointer;
+    }
+    .btn-onboarding-back:active { opacity: 0.6; }
+    .onboarding-dots { display: flex; gap: 6px; }
+    .onboarding-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: #E8D8CC;
+    }
+    .onboarding-dot.active { background: #C9673A; }
     .howto-head {
       display: flex;
       align-items: flex-start;
@@ -2107,25 +2133,25 @@
       <div class="howto-step">
         <div class="howto-num">1</div>
         <div class="howto-text">人数を選ぶ
-          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでね。</div>
+          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでください。</div>
         </div>
       </div>
       <div class="howto-step">
         <div class="howto-num">2</div>
         <div class="howto-text">レシートを撮る
-          <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れるよ。</div>
+          <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れます。</div>
         </div>
       </div>
       <div class="howto-step">
         <div class="howto-num">3</div>
         <div class="howto-text">読み取り結果を確認して進む
-          <div class="howto-sub">品目と金額を確認して「割り勘リストに追加して進む」を押してね。金額がずれていたら、後からでも修正できるよ。</div>
+          <div class="howto-sub">品目と金額を確認して「割り勘リストに追加して進む」を押してください。金額がずれていたら、後からでも修正できます。</div>
         </div>
       </div>
       <div class="howto-step">
         <div class="howto-num">4</div>
         <div class="howto-text">品目ごとに誰の分か選ぶ
-          <div class="howto-sub">誰が買ったものか選ぶだけ。1人あたりの金額が自動で計算されるよ。結果はそのまま共有できるよ。</div>
+          <div class="howto-sub">誰が買ったものか選ぶだけです。1人あたりの金額が自動で計算されます。結果はそのまま共有できます。</div>
         </div>
       </div>
       <button class="settings-row" id="btnShowHowto" style="margin-top:14px">
@@ -2213,7 +2239,7 @@
       <div class="howto-head">
         <div class="howto-num">1</div>
         <div class="howto-text">人数を選ぶ
-          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでね。</div>
+          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでください。</div>
         </div>
       </div>
       <div class="phone-mock">
@@ -2242,7 +2268,7 @@
       <div class="howto-head">
         <div class="howto-num">2</div>
         <div class="howto-text">レシートを撮る
-          <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れるよ。</div>
+          <div class="howto-sub">レシート全体が入るように、まっすぐ明るい場所で撮影。長いレシートは2〜3枚に分けて撮れます。</div>
         </div>
       </div>
       <div class="phone-mock">
@@ -2263,7 +2289,7 @@
       <div class="howto-head">
         <div class="howto-num">3</div>
         <div class="howto-text">読み取り結果を確認して進む
-          <div class="howto-sub">品目と金額を確認して、このボタンを押してね。金額がずれていたら、後からでも修正できるよ。</div>
+          <div class="howto-sub">品目と金額を確認して、このボタンを押してください。金額がずれていたら、後からでも修正できます。</div>
         </div>
       </div>
       <div class="phone-mock">
@@ -2274,14 +2300,14 @@
           <div class="pm-row"><span>カルボナーラ</span><span>¥980</span></div>
           <div class="pm-total"><span>合計</span><span>¥3,680</span></div>
         </div>
-        <button class="btn-analyze faq-highlight">割り勘リストに追加して進む →</button>
+        <button class="btn-analyze faq-highlight">割り勘リストに追加して進む</button>
       </div>
     </div>
     <div class="howto-step">
       <div class="howto-head">
         <div class="howto-num">4</div>
         <div class="howto-text">品目ごとに誰の分か選ぶ
-          <div class="howto-sub">誰が買ったものか選ぶだけ。1人あたりの金額が自動で計算されるよ。結果はそのまま共有できるよ。</div>
+          <div class="howto-sub">誰が買ったものか選ぶだけです。1人あたりの金額が自動で計算されます。結果はそのまま共有できます。</div>
         </div>
       </div>
       <div class="phone-mock">
@@ -2302,7 +2328,11 @@
         <button class="pm-btn-share">結果を共有する</button>
       </div>
     </div>
-    <button class="btn-onboarding-start" id="btnOnboardingStart">はじめる</button>
+    <div class="onboarding-nav">
+      <button class="btn-onboarding-back" id="btnOnboardingBack" style="display:none">戻る</button>
+      <div class="onboarding-dots" id="onboardingDots"></div>
+      <button class="btn-onboarding-start" id="btnOnboardingStart">次へ</button>
+    </div>
   </div>
 </div>
 
@@ -2347,7 +2377,7 @@
         <div id="ocrText" class="ocr-text-area"></div>
         <div id="ocrParsedList" class="ocr-parsed-list"></div>
       </div>
-      <button class="btn-analyze" id="btnGoMain" style="display:none;margin-top:24px">割り勘リストに追加して進む →</button>
+      <button class="btn-analyze" id="btnGoMain" style="display:none;margin-top:24px">割り勘リストに追加して進む</button>
     </div>
   </div>
 </div>
@@ -2800,7 +2830,7 @@
               + `</div>`;
           })
           .join('');
-        btnGoMain.textContent   = '割り勘リストに追加して進む →';
+        btnGoMain.textContent   = '割り勘リストに追加して進む';
         btnGoMain.style.display = 'block';
         btnGoMain.onclick = () => {
           console.log('[btnGoMain] 保存データ:', currentParsedResult);
@@ -4332,6 +4362,26 @@ ${text}`;
   });
 
   // 初回だけ使い方を表示する（履歴や設定が既にある既存ユーザーには出さない）
+  // 1項目ずつ「次へ」で進むページ形式
+  let onboardingStep = 0;
+  let onboardingFinishLabel = 'はじめる';
+  const onboardingSteps = () => document.querySelectorAll('#onboardingOverlay .howto-step');
+  function renderOnboarding() {
+    const steps = onboardingSteps();
+    steps.forEach((el, i) => el.classList.toggle('active', i === onboardingStep));
+    $('onboardingDots').innerHTML = [...steps].map((_, i) =>
+      `<span class="onboarding-dot${i === onboardingStep ? ' active' : ''}"></span>`).join('');
+    $('btnOnboardingBack').style.display = onboardingStep === 0 ? 'none' : '';
+    $('btnOnboardingStart').textContent =
+      onboardingStep === steps.length - 1 ? onboardingFinishLabel : '次へ';
+    document.querySelector('.onboarding-card').scrollTop = 0;
+  }
+  function openOnboarding(finishLabel) {
+    onboardingStep = 0;
+    onboardingFinishLabel = finishLabel;
+    renderOnboarding();
+    $('onboardingOverlay').classList.add('show');
+  }
   (function initOnboarding() {
     const KEY = 'wakekko_onboarded';
     if (localStorage.getItem(KEY)) return;
@@ -4341,17 +4391,25 @@ ${text}`;
       localStorage.setItem(KEY, '1');
       return;
     }
-    $('onboardingOverlay').classList.add('show');
+    openOnboarding('はじめる');
   })();
   $('btnOnboardingStart').addEventListener('click', () => {
-    localStorage.setItem('wakekko_onboarded', '1');
-    $('onboardingOverlay').classList.remove('show');
+    if (onboardingStep < onboardingSteps().length - 1) {
+      onboardingStep++;
+      renderOnboarding();
+    } else {
+      localStorage.setItem('wakekko_onboarded', '1');
+      $('onboardingOverlay').classList.remove('show');
+    }
+  });
+  $('btnOnboardingBack').addEventListener('click', () => {
+    if (onboardingStep > 0) {
+      onboardingStep--;
+      renderOnboarding();
+    }
   });
   // 設定画面から初回の使い方画面をもう一度開く（確認・見返し用）
-  $('btnShowHowto').addEventListener('click', () => {
-    $('btnOnboardingStart').textContent = '閉じる';
-    $('onboardingOverlay').classList.add('show');
-  });
+  $('btnShowHowto').addEventListener('click', () => openOnboarding('閉じる'));
   $('btnHistoryDetailBack').addEventListener('click', () => {
     renderHistory();
     showScreen('screen-history');
