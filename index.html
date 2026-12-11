@@ -2052,6 +2052,7 @@
       color: #7A5A12;
       line-height: 1.6;
     }
+    .warn-amount { color: #C0392B; font-weight: 900; }
     .ocr-parsed-item span:last-child {
       font-weight: 700;
       color: #C9673A;
@@ -2888,11 +2889,11 @@
         let warningRow = '';
         if (currentParsedResult.subtotalMismatch) {
           warningRow = currentParsedResult.subtotal
-            ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート小計 ¥${currentParsedResult.subtotal.toLocaleString()}）。割引の反映漏れや読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります</div>`
-            : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート合計 ¥${(currentParsedResult.totalAmount || 0).toLocaleString()}）。読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります</div>`;
+            ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート小計 <span class="warn-amount">¥${currentParsedResult.subtotal.toLocaleString()}</span>）。割引の反映漏れや読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。次の画面で手動で追加・修正することもできます</div>`
+            : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート合計 <span class="warn-amount">¥${(currentParsedResult.totalAmount || 0).toLocaleString()}</span>）。読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。次の画面で手動で追加・修正することもできます</div>`;
         } else if (currentParsedResult.totalMismatch) {
           warningRow = currentParsedResult.totalAmount
-            ? `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}／レシート ¥${currentParsedResult.totalAmount.toLocaleString()}）</div>`
+            ? `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート <span class="warn-amount">¥${currentParsedResult.totalAmount.toLocaleString()}</span>）</div>`
             : `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 ¥${(currentParsedResult.computedTotal || 0).toLocaleString()}）。レシートの合計は読み取れませんでした</div>`;
         } else if (currentParsedResult.totalUnverifiable) {
           // レシートの合計自体を読み取れず照合できなかった場合も、黙って通さず知らせる
