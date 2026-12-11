@@ -2814,6 +2814,53 @@
    *   4. Claude API でテキストから商品・金額を抽出
    *   5. 結果を画面に表示し、割り勘リストへ追加するボタンを出す
    */
+  /**
+   * Vision API の fullTextAnnotation から、単語の座標を使って行を再構成する。
+   * annotation.text は列ごとに読まれることがあり（商品名の列→金額の列など）、
+   * 商品名と金額の対応がずれる原因になる。単語を縦位置で同じ行にまとめ、
+   * 行内は横位置順に並べることで、レシートの見た目どおりの行にする。
+   * 座標が取れない場合は annotation.text にフォールバックする。
+   */
+  function annotationToLineText(annotation) {
+    const words = [];
+    for (const page of annotation?.pages ?? []) {
+      for (const block of page.blocks ?? []) {
+        for (const para of block.paragraphs ?? []) {
+          for (const word of para.words ?? []) {
+            const text = (word.symbols ?? []).map(s => s.text ?? '').join('');
+            const v = word.boundingBox?.vertices ?? [];
+            if (!text || v.length === 0) continue;
+            const xs = v.map(p => p.x ?? 0);
+            const ys = v.map(p => p.y ?? 0);
+            words.push({
+              text,
+              x: Math.min(...xs),
+              yCenter: (Math.min(...ys) + Math.max(...ys)) / 2,
+              height: Math.max(...ys) - Math.min(...ys),
+            });
+          }
+        }
+      }
+    }
+    if (words.length === 0) return annotation?.text ?? '';
+    words.sort((a, b) => a.yCenter - b.yCenter);
+    const rows = [];
+    for (const w of words) {
+      const row = rows[rows.length - 1];
+      const tolerance = Math.max(w.height, row?.height ?? 0) * 0.6;
+      if (row && Math.abs(w.yCenter - row.yCenter) <= tolerance) {
+        row.words.push(w);
+        row.yCenter = row.words.reduce((s, x) => s + x.yCenter, 0) / row.words.length;
+        row.height = Math.max(row.height, w.height);
+      } else {
+        rows.push({ yCenter: w.yCenter, height: w.height, words: [w] });
+      }
+    }
+    return rows
+      .map(row => row.words.sort((a, b) => a.x - b.x).map(w => w.text).join(' '))
+      .join('\n');
+  }
+
   async function analyzeReceipt(input) {
     // File 1つ、または File の配列（複数枚レシート）を受け取る
     const files = Array.isArray(input) ? input : [input];
@@ -2866,7 +2913,7 @@
 
         const data       = await response.json();
         const annotation = data?.responses?.[0]?.fullTextAnnotation;
-        photoTexts.push(annotation?.text ?? '');
+        photoTexts.push(annotationToLineText(annotation));
       }
 
       // 複数枚のときは区切りを入れて連結し、Claude 解析は連結テキストに対して1回だけ行う
