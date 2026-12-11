@@ -2008,7 +2008,11 @@
 
     <div class="settings-card">
       <div class="settings-card-title">サポート</div>
-      <button class="settings-row" id="btnContact">
+      <button class="settings-row" id="btnShareApp">
+        <span>友達にわけっこを教える</span>
+        <span>›</span>
+      </button>
+      <button class="settings-row" id="btnContact" style="margin-top:10px">
         <span>お問い合わせ</span>
         <span class="settings-badge">準備中</span>
       </button>
@@ -4085,6 +4089,21 @@ ${text}`;
   $('btnSettingsBack').addEventListener('click', () => showScreen('screen-start'));
   $('btnMemberNames').addEventListener('click', () => showSettingsToast('有料版で利用できます'));
   $('btnContact').addEventListener('click', () => showSettingsToast('お問い合わせは準備中です'));
+  // 友達にアプリを教える（URLのパラメータは含めない）
+  $('btnShareApp').addEventListener('click', async () => {
+    const url = location.origin + location.pathname;
+    const text = 'レシートを撮るだけで割り勘できるアプリ「わけっこ」';
+    if (navigator.share) {
+      try { await navigator.share({ title: 'わけっこ', text, url }); } catch { /* キャンセル時は何もしない */ }
+    } else {
+      try {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        showSettingsToast('リンクをコピーしました');
+      } catch {
+        showSettingsToast('コピーできませんでした');
+      }
+    }
+  });
 
   // 初回だけ使い方を表示する（履歴や設定が既にある既存ユーザーには出さない）
   (function initOnboarding() {
