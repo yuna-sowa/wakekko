@@ -4200,10 +4200,13 @@ ${text}`;
       warningHtml = `<div class="split-warning">⚠️ 商品合計がレシート合計より¥${absStr}（${splitWarning.rate}%）多くなっています。商品の金額をご確認ください。</div>`;
     }
 
+    // 金額フォントは全員同じ大きさにそろえる（最大の合計が収まるサイズ）
+    const maxTotal = Math.max(...MEMBERS.map(m => totals[m.key]));
+    const yenClass = maxTotal >= 10000 ? 'total-yen long' : 'total-yen';
     const boxes = MEMBERS.map(m =>
       `<div class="total-box ${m.box}">`
       + `<div class="total-name">${esc(m.label)}</div>`
-      + `<div class="total-yen${totals[m.key] >= 10000 ? ' long' : ''}">¥${totals[m.key].toLocaleString()}</div>`
+      + `<div class="${yenClass}">¥${totals[m.key].toLocaleString()}</div>`
       + `</div>`
     ).join('');
 
