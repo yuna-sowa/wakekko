@@ -486,12 +486,13 @@
     .total-box.g  .total-name { color: #706830; }
 
     .total-yen {
-      font-size: clamp(16px, 5.5vw, 26px);
+      font-size: clamp(15px, 5vw, 24px);
       font-weight: 900;
       letter-spacing: -0.5px;
       white-space: nowrap;
       color: #333333;
     }
+    .total-yen.long { font-size: clamp(13px, 4.2vw, 19px); }
 
     /* ========== 内訳テーブル ========== */
     .detail-table-wrap {
@@ -4202,7 +4203,7 @@ ${text}`;
     const boxes = MEMBERS.map(m =>
       `<div class="total-box ${m.box}">`
       + `<div class="total-name">${esc(m.label)}</div>`
-      + `<div class="total-yen">¥${totals[m.key].toLocaleString()}</div>`
+      + `<div class="total-yen${totals[m.key] >= 10000 ? ' long' : ''}">¥${totals[m.key].toLocaleString()}</div>`
       + `</div>`
     ).join('');
 
