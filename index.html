@@ -1182,6 +1182,26 @@
       text-align: left;
     }
     .settings-row:active { opacity: 0.6; }
+    #homeMemberNames { margin-top: 14px; }
+    .home-member-name-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 260px;
+      margin: 0 auto 8px;
+    }
+    .home-member-name-input {
+      flex: 1;
+      min-width: 0;
+      font-family: inherit;
+      font-size: 14px;
+      text-align: center;
+      padding: 8px 10px;
+      border: 1.5px solid #E8D8CC;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.85);
+      color: #333;
+    }
     .member-name-row {
       display: flex;
       align-items: center;
@@ -2140,6 +2160,7 @@
       <div class="stepper-display"><span id="stepperCount">2</span><span class="stepper-unit">人</span></div>
       <button class="stepper-btn" id="stepperPlus">＋</button>
     </div>
+    <div id="homeMemberNames"></div>
   </div>
   <div class="paid-toast" id="paidToast">有料版で利用できます</div>
 
@@ -2220,7 +2241,7 @@
         <span class="paid-label">有料プラン 月額300円／年額3,300円（準備中）</span><br>
         ・レシート読み取り無制限<br>
         ・割り勘は8人まで<br>
-        ・メンバー名の編集<br>
+        ・メンバーグループの保存<br>
         ・履歴を全部残せる
       </div>
     </div>
@@ -2228,7 +2249,7 @@
     <div class="settings-card">
       <div class="settings-card-title">メンバー</div>
       <button class="settings-row" id="btnMemberNames">
-        <span>メンバー名の編集</span>
+        <span>メンバーグループの保存</span>
         <span class="settings-badge" id="memberNamesBadge">🔒 有料プラン</span>
       </button>
       <div id="memberNameEditor" style="display:none"></div>
@@ -2592,6 +2613,11 @@
     ALL_MEMBERS.forEach(m => { if (names[m.key]) m.label = names[m.key]; });
   }
   applyMemberNames();
+  const DEFAULT_MEMBER_LABELS = { me: '自分', a: 'Aさん', b: 'Bさん', c: 'Cさん', d: 'Dさん', e: 'Eさん', f: 'Fさん', g: 'Gさん' };
+  function saveMemberNames(names) {
+    localStorage.setItem(MEMBER_NAMES_KEY, JSON.stringify(names));
+    ALL_MEMBERS.forEach(m => { m.label = names[m.key] || DEFAULT_MEMBER_LABELS[m.key]; });
+  }
 
   // レシート読み取り回数（月ごと。無料プランは月5回まで）
   const READ_COUNT_KEY = 'wakekko_read_count';
@@ -4255,10 +4281,28 @@ ${text}`;
     $('paidToast').classList.add('show');
     paidToastTimer = setTimeout(() => $('paidToast').classList.remove('show'), 2200);
   }
+  function renderHomeMemberNames() {
+    const names = loadMemberNames();
+    $('homeMemberNames').innerHTML = MEMBERS.map(m =>
+      '<div class="home-member-name-row">' +
+      '<span class="member-name-dot ' + m.cl + '"></span>' +
+      '<input class="home-member-name-input" data-key="' + m.key + '" maxlength="10" placeholder="' + DEFAULT_MEMBER_LABELS[m.key] + '" value="' + esc(names[m.key] || '') + '">' +
+      '</div>'
+    ).join('');
+    $('homeMemberNames').querySelectorAll('.home-member-name-input').forEach(input => {
+      input.addEventListener('change', () => {
+        const current = loadMemberNames();
+        const v = input.value.trim();
+        if (v) current[input.dataset.key] = v; else delete current[input.dataset.key];
+        saveMemberNames(current);
+      });
+    });
+  }
   function updateStepper() {
     $('stepperCount').textContent = memberCount;
     $('stepperMinus').disabled = memberCount <= 2;
     $('stepperPlus').textContent = memberCount >= maxMembers() ? '🔒' : '＋';
+    renderHomeMemberNames();
   }
   $('stepperMinus').addEventListener('click', () => {
     if (memberCount <= 2) return;
@@ -4399,9 +4443,25 @@ ${text}`;
           <div class="h-store">${esc(entry.storeName) || '店名不明'}</div>
           <div class="h-items">${preview}${more}</div>
           <button class="h-detail-btn" onclick="showHistoryDetail(${i})">詳細を見る</button>
+          <button class="h-detail-btn" onclick="useHistoryMembers(${i})">このメンバーで割り勘</button>
         </div>`;
     }).join('');
   }
+
+  window.useHistoryMembers = function(idx) {
+    const entry = loadHistory()[idx];
+    if (!entry || !entry.members) return;
+    const names = {};
+    entry.members.forEach(m => {
+      if (m.label && m.label !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = m.label;
+    });
+    saveMemberNames(names);
+    memberCount = Math.min(Math.max(entry.members.length, 2), maxMembers());
+    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
+    localStorage.setItem('memberCount', memberCount);
+    updateStepper();
+    showScreen('screen-start');
+  };
 
   window.restoreHistory = function(idx) {
     const entry = loadHistory()[idx];
@@ -4569,27 +4629,51 @@ ${text}`;
     $('settingsBenefits').style.display = paid ? 'none' : 'block';
     $('memberNamesBadge').style.display = paid ? 'none' : '';
   }
+  const MEMBER_GROUPS_KEY = 'wakekko_member_groups';
+  function loadMemberGroups() {
+    try { return JSON.parse(localStorage.getItem(MEMBER_GROUPS_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
   function renderMemberNameEditor() {
     const editor = $('memberNameEditor');
-    editor.innerHTML = ALL_MEMBERS.map(m =>
+    const groups = loadMemberGroups();
+    const groupRows = groups.map((g, i) =>
       '<div class="member-name-row">' +
-      '<span class="member-name-dot ' + m.cl + '"></span>' +
-      '<input class="member-name-input" data-key="' + m.key + '" maxlength="10" value="' + esc(m.label) + '">' +
+      '<span style="flex:1;font-size:14px">' + esc(g.name) + '（' + g.count + '人）</span>' +
+      '<button class="qty-mode-btn" data-apply="' + i + '">使う</button>' +
+      '<button class="qty-mode-btn" data-delete="' + i + '">削除</button>' +
       '</div>'
-    ).join('') +
-    '<button class="btn-analyze" id="btnSaveMemberNames" style="margin-top:10px">名前を保存する</button>';
-    $('btnSaveMemberNames').addEventListener('click', () => {
-      const names = {};
-      editor.querySelectorAll('.member-name-input').forEach(input => {
-        const v = input.value.trim();
-        if (v) names[input.dataset.key] = v;
+    ).join('');
+    editor.innerHTML = groupRows +
+      '<div class="member-name-row">' +
+      '<input class="member-name-input" id="groupNameInput" maxlength="20" placeholder="グループ名（例：家族）">' +
+      '</div>' +
+      '<button class="btn-analyze" id="btnSaveGroup" style="margin-top:6px">今のメンバーを保存する</button>';
+    $('btnSaveGroup').addEventListener('click', () => {
+      const name = $('groupNameInput').value.trim() || 'グループ' + (groups.length + 1);
+      groups.push({ name, count: memberCount, names: loadMemberNames() });
+      localStorage.setItem(MEMBER_GROUPS_KEY, JSON.stringify(groups));
+      renderMemberNameEditor();
+      showSettingsToast('グループを保存しました');
+    });
+    editor.querySelectorAll('[data-apply]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = groups[Number(btn.dataset.apply)];
+        if (!g) return;
+        saveMemberNames(g.names || {});
+        memberCount = Math.min(Math.max(g.count || 2, 2), maxMembers());
+        MEMBERS = ALL_MEMBERS.slice(0, memberCount);
+        localStorage.setItem('memberCount', memberCount);
+        updateStepper();
+        showSettingsToast('「' + g.name + '」をホームに反映しました');
       });
-      localStorage.setItem(MEMBER_NAMES_KEY, JSON.stringify(names));
-      // 既定名に戻せるよう、まず全員を既定に戻してから適用する
-      const defaults = { me: '自分', a: 'Aさん', b: 'Bさん', c: 'Cさん', d: 'Dさん', e: 'Eさん', f: 'Fさん', g: 'Gさん' };
-      ALL_MEMBERS.forEach(m => { m.label = defaults[m.key]; });
-      applyMemberNames();
-      showSettingsToast('メンバー名を保存しました');
+    });
+    editor.querySelectorAll('[data-delete]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        groups.splice(Number(btn.dataset.delete), 1);
+        localStorage.setItem(MEMBER_GROUPS_KEY, JSON.stringify(groups));
+        renderMemberNameEditor();
+      });
     });
   }
   $('btnSettings').addEventListener('click', () => { renderSettingsPlan(); showScreen('screen-settings'); });
