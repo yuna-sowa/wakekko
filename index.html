@@ -455,8 +455,8 @@
       margin-bottom: 24px;
     }
     .total-box {
-      flex: 1 1 70px;
-      min-width: 70px;
+      flex: 1 1 calc(25% - 8px);
+      min-width: 0;
       text-align: center;
       padding: 20px 14px;
       border-radius: 18px;
@@ -506,6 +506,7 @@
       font-size: 13px;
     }
     .detail-table thead th {
+      white-space: nowrap;
       padding: 12px 6px;
       font-size: 11px;
       font-weight: 700;
@@ -524,6 +525,7 @@
     .detail-table thead .h-g  { color: #706830; }
 
     .detail-table tbody td {
+      white-space: nowrap;
       padding: 11px 6px;
       text-align: center;
       border-bottom: 1px solid #FAF0E6;
@@ -534,7 +536,9 @@
       font-weight: 500;
       color: #666666;
       font-size: 12px;
-      max-width: 100px;
+      min-width: 84px;
+      max-width: 120px;
+      white-space: normal;
       word-break: break-all;
     }
     .detail-table tbody td:first-child .cell-name {
