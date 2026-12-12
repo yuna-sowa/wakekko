@@ -1184,16 +1184,20 @@
     .settings-row:active { opacity: 0.6; }
     #homeMemberNames {
       margin: 14px auto 0;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      max-width: 340px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 6px;
+      max-width: 360px;
     }
     .home-member-name-row {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 4px;
+      flex: 0 1 calc(25% - 5px);
+      min-width: 0;
     }
+    .home-member-name-row .member-name-dot { width: 10px; height: 10px; }
     .member-name-dot.me { background: #F0A0A8; }
     .member-name-dot.a  { background: #90C8B8; }
     .member-name-dot.b  { background: #C0B0D8; }
@@ -1206,7 +1210,7 @@
       flex: 1;
       min-width: 0;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13px;
       text-align: center;
       padding: 8px 10px;
       border: 1.5px solid #E8D8CC;
