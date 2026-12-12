@@ -1182,19 +1182,35 @@
       text-align: left;
     }
     .settings-row:active { opacity: 0.6; }
-    #homeMemberNames { margin-top: 14px; }
+    #homeMemberNames {
+      margin: 14px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px 6px;
+      max-width: 360px;
+    }
     .home-member-name-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      max-width: 260px;
-      margin: 0 auto 8px;
+      gap: 4px;
+      flex: 0 1 calc(25% - 5px);
+      min-width: 0;
     }
+    .home-member-name-row .member-name-dot { width: 10px; height: 10px; }
+    .member-name-dot.me { background: #F0A0A8; }
+    .member-name-dot.a  { background: #90C8B8; }
+    .member-name-dot.b  { background: #C0B0D8; }
+    .member-name-dot.c  { background: #E8C088; }
+    .member-name-dot.d  { background: #90B8D8; }
+    .member-name-dot.e  { background: #98C898; }
+    .member-name-dot.f  { background: #E0A0B0; }
+    .member-name-dot.g  { background: #C8C088; }
     .home-member-name-input {
       flex: 1;
       min-width: 0;
       font-family: inherit;
-      font-size: 14px;
+      font-size: 13px;
       text-align: center;
       padding: 8px 10px;
       border: 1.5px solid #E8D8CC;
@@ -4285,7 +4301,7 @@ ${text}`;
     const names = loadMemberNames();
     $('homeMemberNames').innerHTML = MEMBERS.map(m =>
       '<div class="home-member-name-row">' +
-      '<span class="member-name-dot ' + m.cl + '"></span>' +
+      '<span class="member-name-dot ' + m.box + '"></span>' +
       '<input class="home-member-name-input" data-key="' + m.key + '" maxlength="10" placeholder="' + DEFAULT_MEMBER_LABELS[m.key] + '" value="' + esc(names[m.key] || '') + '">' +
       '</div>'
     ).join('');
