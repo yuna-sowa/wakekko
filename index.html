@@ -450,17 +450,13 @@
     /* ========== 結果: 合計カード ========== */
     .totals-grid {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
       margin-bottom: 24px;
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: none;
-      padding-bottom: 4px;
     }
-    .totals-grid::-webkit-scrollbar { display: none; }
     .total-box {
-      flex: 1 0 auto;
-      min-width: 80px;
+      flex: 1 1 70px;
+      min-width: 70px;
       text-align: center;
       padding: 20px 14px;
       border-radius: 18px;
@@ -490,7 +486,7 @@
     .total-box.g  .total-name { color: #706830; }
 
     .total-yen {
-      font-size: 26px;
+      font-size: clamp(16px, 5.5vw, 26px);
       font-weight: 900;
       letter-spacing: -0.5px;
       white-space: nowrap;
@@ -498,8 +494,13 @@
     }
 
     /* ========== 内訳テーブル ========== */
+    .detail-table-wrap {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
     .detail-table {
       width: 100%;
+      min-width: max-content;
       border-collapse: separate;
       border-spacing: 0;
       font-size: 13px;
@@ -2600,6 +2601,7 @@
   let MEMBERS = ALL_MEMBERS.slice(0, memberCount);
 
   const items = [];
+  let nextItemId = 1; // 商品IDは連番（Date.now()+乱数だと同時生成で重複し、メンバー選択が効かなくなる）
   const $ = id => document.getElementById(id);
   let selectedFile = null;
   let selectedFiles = []; // 複数枚レシート対応: 選択中の写真すべて（1枚のときは [selectedFile] と同じ）
@@ -3024,7 +3026,7 @@
             const qty = {};
             MEMBERS.forEach(m => (qty[m.key] = 0));
             const newItem = {
-              id: Date.now() + (Math.random() * 1000 | 0),
+              id: nextItemId++,
               name: it.name, price: it.price,
               quantity: it.quantity || 1, unitPrice: it.unitPrice || null,
               note: it.note || null,
@@ -3807,7 +3809,7 @@ ${text}`;
 
     const checked = {};
     MEMBERS.forEach(m => (checked[m.key] = false));
-    const newId = Date.now();
+    const newId = nextItemId++;
     items.push({ id: newId, name, price, quantity: 1, unitPrice: null, checked, qty: {}, fromReceipt: false, splitAll: false, useQtyMode: false });
 
     $('itemName').value  = '';
@@ -4196,11 +4198,11 @@ ${text}`;
 
     $('resultContent').innerHTML =
       `<div class="totals-grid">${boxes}</div>`
-      + `<table class="detail-table">`
+      + `<div class="detail-table-wrap"><table class="detail-table">`
       +   `<thead><tr><th>商品</th>${ths}</tr></thead>`
       +   `<tbody>${rows}${adjRowHtml}</tbody>`
       +   `<tfoot><tr><td>合計</td>${fts}</tr></tfoot>`
-      + `</table>`
+      + `</table></div>`
       + warningHtml;
   }
 
@@ -4394,7 +4396,7 @@ ${text}`;
       const checked = {}, qty = {};
       MEMBERS.forEach(m => { checked[m.key] = false; qty[m.key] = 0; });
       items.push({
-        id: Date.now() + (Math.random() * 1000 | 0),
+        id: nextItemId++,
         name: it.name, price: it.price,
         quantity: it.quantity || 1, unitPrice: null,
         note: it.note || null,
