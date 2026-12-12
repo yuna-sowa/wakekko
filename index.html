@@ -1182,6 +1182,30 @@
       text-align: left;
     }
     .settings-row:active { opacity: 0.6; }
+    #homeHistoryMembers {
+      margin: 14px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 360px;
+    }
+    .home-history-chip {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: #7A6353;
+      background: rgba(255,255,255,0.85);
+      border: 1.5px solid #E8D8CC;
+      border-radius: 999px;
+      padding: 7px 14px;
+      cursor: pointer;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .home-history-chip:active { background: #FBEFE6; }
     #homeMemberNames {
       margin: 14px auto 0;
       display: flex;
@@ -2176,6 +2200,7 @@
       <div class="stepper-display"><span id="stepperCount">2</span><span class="stepper-unit">人</span></div>
       <button class="stepper-btn" id="stepperPlus">＋</button>
     </div>
+    <div id="homeHistoryMembers"></div>
     <div id="homeMemberNames"></div>
   </div>
   <div class="paid-toast" id="paidToast">有料版で利用できます</div>
@@ -2610,6 +2635,7 @@
 
   // メンバー名のカスタマイズ（有料機能。保存済みの名前は表示に反映する）
   const MEMBER_NAMES_KEY = 'wakekko_member_names';
+  const HISTORY_KEY = 'wakekko_history';
   function loadMemberNames() {
     try { return JSON.parse(localStorage.getItem(MEMBER_NAMES_KEY) || '{}'); }
     catch (e) { return {}; }
@@ -4287,6 +4313,39 @@ ${text}`;
     $('paidToast').classList.add('show');
     paidToastTimer = setTimeout(() => $('paidToast').classList.remove('show'), 2200);
   }
+  // 履歴に残っている過去のメンバー構成を、ホーム画面で選べるようにする
+  function renderHomeHistoryMembers() {
+    const wrap = $('homeHistoryMembers');
+    const seen = new Set();
+    const combos = [];
+    loadHistory().forEach(entry => {
+      if (!entry.members || entry.members.length < 2) return;
+      const labels = entry.members.map(m => m.label);
+      const key = labels.join('|');
+      if (seen.has(key)) return;
+      seen.add(key);
+      combos.push(entry.members);
+    });
+    wrap.innerHTML = combos.slice(0, 6).map((members, i) =>
+      '<button class="home-history-chip" data-combo="' + i + '">' +
+      esc(members.map(m => m.label).join('・')) + '</button>'
+    ).join('');
+    wrap.querySelectorAll('[data-combo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const members = combos[Number(btn.dataset.combo)];
+        if (!members) return;
+        const names = {};
+        members.forEach(m => {
+          if (m.label && m.label !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = m.label;
+        });
+        saveMemberNames(names);
+        memberCount = Math.min(Math.max(members.length, 2), maxMembers());
+        MEMBERS = ALL_MEMBERS.slice(0, memberCount);
+        localStorage.setItem('memberCount', memberCount);
+        updateStepper();
+      });
+    });
+  }
   function renderHomeMemberNames() {
     const names = loadMemberNames();
     $('homeMemberNames').innerHTML = MEMBERS.map(m =>
@@ -4308,6 +4367,7 @@ ${text}`;
     $('stepperCount').textContent = memberCount;
     $('stepperMinus').disabled = memberCount <= 2;
     $('stepperPlus').textContent = memberCount >= maxMembers() ? '🔒' : '＋';
+    renderHomeHistoryMembers();
     renderHomeMemberNames();
   }
   $('stepperMinus').addEventListener('click', () => {
@@ -4327,7 +4387,6 @@ ${text}`;
   updateStepper();
 
   // ── 履歴 ──────────────────────────────────────────────────────
-  const HISTORY_KEY = 'wakekko_history';
   const HISTORY_MAX = 3;
 
   // 履歴に保存する商品1件分を作る。shares は calcShares の結果のうち
