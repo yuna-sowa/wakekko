@@ -1168,6 +1168,28 @@
       text-align: left;
     }
     .settings-row:active { opacity: 0.6; }
+    .member-name-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 2px;
+    }
+    .member-name-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .member-name-input {
+      flex: 1;
+      font-family: inherit;
+      font-size: 15px;
+      padding: 9px 12px;
+      border: 1.5px solid #E8D8CC;
+      border-radius: 12px;
+      background: #FFFDF9;
+      color: #333;
+    }
     .settings-badge {
       font-size: 11px;
       font-weight: 700;
@@ -2177,10 +2199,11 @@
   <div class="settings-body">
     <div class="settings-card">
       <div class="settings-card-title">プラン</div>
-      <div class="settings-plan-name">無料プラン</div>
-      <div class="settings-plan-desc">レシート読み取り 月5回まで<br>割り勘は4人まで・履歴は直近3件</div>
-      <div class="settings-benefits">
-        <span class="paid-label">有料プラン（準備中）</span><br>
+      <div class="settings-plan-name" id="settingsPlanName">無料プラン</div>
+      <div class="settings-plan-desc" id="settingsPlanDesc">レシート読み取り 月5回まで<br>割り勘は4人まで・履歴は直近3件</div>
+      <div class="settings-plan-desc" id="settingsReadCount"></div>
+      <div class="settings-benefits" id="settingsBenefits">
+        <span class="paid-label">有料プラン 月額300円／年額3,300円（準備中）</span><br>
         ・レシート読み取り無制限<br>
         ・割り勘は8人まで<br>
         ・メンバー名の編集<br>
@@ -2192,8 +2215,9 @@
       <div class="settings-card-title">メンバー</div>
       <button class="settings-row" id="btnMemberNames">
         <span>メンバー名の編集</span>
-        <span class="settings-badge">🔒 有料プラン</span>
+        <span class="settings-badge" id="memberNamesBadge">🔒 有料プラン</span>
       </button>
+      <div id="memberNameEditor" style="display:none"></div>
     </div>
 
     <div class="settings-card">
@@ -2529,7 +2553,50 @@
     { key: 'g',  label: 'Gさん', cl: 'cl-g',  box: 'g',  hcl: 'h-g',  fcl: 'f-g'  }, // 有料版
   ];
   const FREE_MAX = 4;
-  let memberCount = Math.min(parseInt(localStorage.getItem('memberCount') || '2', 10), FREE_MAX);
+  const PAID_MAX = 8;
+  const FREE_READ_LIMIT = 5;
+
+  // ── プラン（有料/無料） ──────────────────────────────────────
+  // 課金連携が入るまでは localStorage の値で判定する。
+  // 動作確認用に URL の ?plan=paid / ?plan=free で切り替え可能。
+  const PLAN_KEY = 'wakekko_plan';
+  (function applyPlanParam() {
+    const p = new URLSearchParams(window.location.search).get('plan');
+    if (p === 'paid' || p === 'free') localStorage.setItem(PLAN_KEY, p);
+  })();
+  function isPaid() { return localStorage.getItem(PLAN_KEY) === 'paid'; }
+  function maxMembers() { return isPaid() ? PAID_MAX : FREE_MAX; }
+
+  // メンバー名のカスタマイズ（有料機能。保存済みの名前は表示に反映する）
+  const MEMBER_NAMES_KEY = 'wakekko_member_names';
+  function loadMemberNames() {
+    try { return JSON.parse(localStorage.getItem(MEMBER_NAMES_KEY) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function applyMemberNames() {
+    const names = loadMemberNames();
+    ALL_MEMBERS.forEach(m => { if (names[m.key]) m.label = names[m.key]; });
+  }
+  applyMemberNames();
+
+  // レシート読み取り回数（月ごと。無料プランは月5回まで）
+  const READ_COUNT_KEY = 'wakekko_read_count';
+  function currentMonthKey() {
+    const d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+  }
+  function getReadCount() {
+    try {
+      const data = JSON.parse(localStorage.getItem(READ_COUNT_KEY) || '{}');
+      return data.month === currentMonthKey() ? (data.count || 0) : 0;
+    } catch (e) { return 0; }
+  }
+  function incrementReadCount() {
+    localStorage.setItem(READ_COUNT_KEY,
+      JSON.stringify({ month: currentMonthKey(), count: getReadCount() + 1 }));
+  }
+
+  let memberCount = Math.min(parseInt(localStorage.getItem('memberCount') || '2', 10), maxMembers());
   let MEMBERS = ALL_MEMBERS.slice(0, memberCount);
 
   const items = [];
@@ -2829,6 +2896,12 @@
    *   5. 結果を画面に表示し、割り勘リストへ追加するボタンを出す
    */
   async function analyzeReceipt(input) {
+    // 無料プランは月5回まで（有料プランは無制限）
+    if (!isPaid() && getReadCount() >= FREE_READ_LIMIT) {
+      showSettingsToast('今月の無料読み取り（5回）を使い切りました');
+      return;
+    }
+    incrementReadCount();
     // File 1つ、または File の配列（複数枚レシート）を受け取る
     const files = Array.isArray(input) ? input : [input];
     const btnAnalyze = $('btnAnalyze');
@@ -4167,7 +4240,7 @@ ${text}`;
   function updateStepper() {
     $('stepperCount').textContent = memberCount;
     $('stepperMinus').disabled = memberCount <= 2;
-    $('stepperPlus').textContent = memberCount >= FREE_MAX ? '🔒' : '＋';
+    $('stepperPlus').textContent = memberCount >= maxMembers() ? '🔒' : '＋';
   }
   $('stepperMinus').addEventListener('click', () => {
     if (memberCount <= 2) return;
@@ -4177,7 +4250,7 @@ ${text}`;
     updateStepper();
   });
   $('stepperPlus').addEventListener('click', () => {
-    if (memberCount >= FREE_MAX) { showPaidToast(); return; }
+    if (memberCount >= maxMembers()) { showPaidToast(); return; }
     memberCount++;
     MEMBERS = ALL_MEMBERS.slice(0, memberCount);
     localStorage.setItem('memberCount', memberCount);
@@ -4214,7 +4287,7 @@ ${text}`;
       items: result.items.map((it, idx) => buildHistoryItem(
         { name: it.name, price: it.price, quantity: it.quantity || 1, note: it.note || null, checked: {}, qty: {}, splitAll: false, useQtyMode: false }, idx)),
     });
-    localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, HISTORY_MAX)));
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(isPaid() ? history : history.slice(0, HISTORY_MAX)));
   }
 
   function calcCurrentTotals() {
@@ -4466,9 +4539,50 @@ ${text}`;
     toast.classList.add('show');
     settingsToastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
   }
-  $('btnSettings').addEventListener('click', () => showScreen('screen-settings'));
+  function renderSettingsPlan() {
+    const paid = isPaid();
+    $('settingsPlanName').textContent = paid ? '有料プラン' : '無料プラン';
+    $('settingsPlanDesc').innerHTML = paid
+      ? 'レシート読み取り無制限<br>割り勘は8人まで・履歴は全部残せます'
+      : 'レシート読み取り 月5回まで<br>割り勘は4人まで・履歴は直近3件';
+    $('settingsReadCount').textContent = paid
+      ? '今月の読み取り：' + getReadCount() + '回'
+      : '今月の読み取り：' + getReadCount() + ' / ' + FREE_READ_LIMIT + '回';
+    $('settingsBenefits').style.display = paid ? 'none' : 'block';
+    $('memberNamesBadge').style.display = paid ? 'none' : '';
+  }
+  function renderMemberNameEditor() {
+    const editor = $('memberNameEditor');
+    editor.innerHTML = ALL_MEMBERS.map(m =>
+      '<div class="member-name-row">' +
+      '<span class="member-name-dot ' + m.cl + '"></span>' +
+      '<input class="member-name-input" data-key="' + m.key + '" maxlength="10" value="' + esc(m.label) + '">' +
+      '</div>'
+    ).join('') +
+    '<button class="btn-analyze" id="btnSaveMemberNames" style="margin-top:10px">名前を保存する</button>';
+    $('btnSaveMemberNames').addEventListener('click', () => {
+      const names = {};
+      editor.querySelectorAll('.member-name-input').forEach(input => {
+        const v = input.value.trim();
+        if (v) names[input.dataset.key] = v;
+      });
+      localStorage.setItem(MEMBER_NAMES_KEY, JSON.stringify(names));
+      // 既定名に戻せるよう、まず全員を既定に戻してから適用する
+      const defaults = { me: '自分', a: 'Aさん', b: 'Bさん', c: 'Cさん', d: 'Dさん', e: 'Eさん', f: 'Fさん', g: 'Gさん' };
+      ALL_MEMBERS.forEach(m => { m.label = defaults[m.key]; });
+      applyMemberNames();
+      showSettingsToast('メンバー名を保存しました');
+    });
+  }
+  $('btnSettings').addEventListener('click', () => { renderSettingsPlan(); showScreen('screen-settings'); });
   $('btnSettingsBack').addEventListener('click', () => showScreen('screen-start'));
-  $('btnMemberNames').addEventListener('click', () => showSettingsToast('有料版で利用できます'));
+  $('btnMemberNames').addEventListener('click', () => {
+    if (!isPaid()) { showSettingsToast('有料版で利用できます'); return; }
+    const editor = $('memberNameEditor');
+    const open = editor.style.display !== 'none';
+    editor.style.display = open ? 'none' : 'block';
+    if (!open) renderMemberNameEditor();
+  });
   $('btnContact').addEventListener('click', () => showSettingsToast('お問い合わせは準備中です'));
   // 友達にアプリを教える（URLのパラメータは含めない）
   $('btnShareApp').addEventListener('click', async () => {
