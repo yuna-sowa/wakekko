@@ -1182,6 +1182,26 @@
       text-align: left;
     }
     .settings-row:active { opacity: 0.6; }
+    #homeGroups {
+      margin: 14px auto 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      max-width: 360px;
+    }
+    .home-group-chip {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: #7A6353;
+      background: rgba(255,255,255,0.85);
+      border: 1.5px solid #E8D8CC;
+      border-radius: 999px;
+      padding: 7px 16px;
+      cursor: pointer;
+    }
+    .home-group-chip:active { background: #FBEFE6; }
     #homeMemberNames {
       margin: 14px auto 0;
       display: flex;
@@ -2176,6 +2196,7 @@
       <div class="stepper-display"><span id="stepperCount">2</span><span class="stepper-unit">人</span></div>
       <button class="stepper-btn" id="stepperPlus">＋</button>
     </div>
+    <div id="homeGroups"></div>
     <div id="homeMemberNames"></div>
   </div>
   <div class="paid-toast" id="paidToast">有料版で利用できます</div>
@@ -2620,6 +2641,11 @@
 
   // メンバー名のカスタマイズ（有料機能。保存済みの名前は表示に反映する）
   const MEMBER_NAMES_KEY = 'wakekko_member_names';
+  const MEMBER_GROUPS_KEY = 'wakekko_member_groups';
+  function loadMemberGroups() {
+    try { return JSON.parse(localStorage.getItem(MEMBER_GROUPS_KEY) || '[]'); }
+    catch (e) { return []; }
+  }
   function loadMemberNames() {
     try { return JSON.parse(localStorage.getItem(MEMBER_NAMES_KEY) || '{}'); }
     catch (e) { return {}; }
@@ -4297,6 +4323,25 @@ ${text}`;
     $('paidToast').classList.add('show');
     paidToastTimer = setTimeout(() => $('paidToast').classList.remove('show'), 2200);
   }
+  function renderHomeGroups() {
+    const wrap = $('homeGroups');
+    if (!isPaid()) { wrap.innerHTML = ''; return; }
+    const groups = loadMemberGroups();
+    wrap.innerHTML = groups.map((g, i) =>
+      '<button class="home-group-chip" data-group="' + i + '">' + esc(g.name) + '（' + g.count + '人）</button>'
+    ).join('');
+    wrap.querySelectorAll('[data-group]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const g = groups[Number(btn.dataset.group)];
+        if (!g) return;
+        saveMemberNames(g.names || {});
+        memberCount = Math.min(Math.max(g.count || 2, 2), maxMembers());
+        MEMBERS = ALL_MEMBERS.slice(0, memberCount);
+        localStorage.setItem('memberCount', memberCount);
+        updateStepper();
+      });
+    });
+  }
   function renderHomeMemberNames() {
     const names = loadMemberNames();
     $('homeMemberNames').innerHTML = MEMBERS.map(m =>
@@ -4318,6 +4363,7 @@ ${text}`;
     $('stepperCount').textContent = memberCount;
     $('stepperMinus').disabled = memberCount <= 2;
     $('stepperPlus').textContent = memberCount >= maxMembers() ? '🔒' : '＋';
+    renderHomeGroups();
     renderHomeMemberNames();
   }
   $('stepperMinus').addEventListener('click', () => {
@@ -4644,11 +4690,6 @@ ${text}`;
       : '今月の読み取り：' + getReadCount() + ' / ' + FREE_READ_LIMIT + '回';
     $('settingsBenefits').style.display = paid ? 'none' : 'block';
     $('memberNamesBadge').style.display = paid ? 'none' : '';
-  }
-  const MEMBER_GROUPS_KEY = 'wakekko_member_groups';
-  function loadMemberGroups() {
-    try { return JSON.parse(localStorage.getItem(MEMBER_GROUPS_KEY) || '[]'); }
-    catch (e) { return []; }
   }
   function renderMemberNameEditor() {
     const editor = $('memberNameEditor');
