@@ -4524,7 +4524,9 @@ ${text}`;
   function updateStepper() {
     $('stepperCount').textContent = memberCount;
     $('stepperMinus').disabled = memberCount <= 2;
-    $('stepperPlus').textContent = memberCount >= maxMembers() ? '🔒' : '＋';
+    const atPaidMax = memberCount >= PAID_MAX;
+    $('stepperPlus').textContent = (!atPaidMax && memberCount >= maxMembers()) ? '🔒' : '＋';
+    $('stepperPlus').disabled = atPaidMax;
     renderHomeHistoryMembers();
     renderHomeMemberNames();
   }
@@ -4839,6 +4841,11 @@ ${text}`;
       : '今月の読み取り：' + getReadCount() + ' / ' + FREE_READ_LIMIT + '回';
     $('settingsBenefits').style.display = paid ? 'none' : 'block';
   }
+  $('btnSettings').addEventListener('click', () => {
+    renderSettingsPlan();
+    showScreen('screen-settings');
+  });
+  $('btnSettingsBack').addEventListener('click', () => showScreen('screen-start'));
   $('btnContact').addEventListener('click', () => showSettingsToast('お問い合わせは準備中です'));
   // 友達にアプリを教える（URLのパラメータは含めない）
   $('btnShareApp').addEventListener('click', async () => {
