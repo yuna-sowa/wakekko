@@ -3762,7 +3762,9 @@ ${text}`;
     const sum = (items ?? []).reduce((a, it) => a + (Number(it.price) || 0), 0);
     if (!(totalAmount > 0)) return { mismatch: false, sum };
     if (subtotal > 0) {
-      if (sum === subtotal || sum === totalAmount) return { mismatch: false, sum };
+      // 店舗側の端数処理で商品合計と小計が1円ずれるレシートがあるため、
+      // 1円以内の差は不一致としない（警告も追加解析も出さない）
+      if (Math.abs(sum - subtotal) <= 1 || sum === totalAmount) return { mismatch: false, sum };
       if (totalAmount < subtotal) return { mismatch: false, sum };
       return { mismatch: true, sum };
     }
