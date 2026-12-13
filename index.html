@@ -4450,6 +4450,10 @@ ${text}`;
   });
   $('stepperPlus').addEventListener('click', () => {
     if (memberCount >= maxMembers()) { showPaidToast(); return; }
+    // 人数を増やしたとき、新しく増えた人の名前欄は空欄にする（前回の名前を消す手間をなくす）
+    const names = loadMemberNames();
+    delete names[ALL_MEMBERS[memberCount].key];
+    saveMemberNames(names);
     memberCount++;
     MEMBERS = ALL_MEMBERS.slice(0, memberCount);
     localStorage.setItem('memberCount', memberCount);
