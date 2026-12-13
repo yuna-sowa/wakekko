@@ -2721,7 +2721,10 @@
       JSON.stringify({ month: currentMonthKey(), count: getReadCount() + 1 }));
   }
 
-  let memberCount = Math.min(parseInt(localStorage.getItem('memberCount') || '2', 10), maxMembers());
+  // ホーム画面の初期表示は毎回2人・名前は空白（前回のメンバーを引きずらない。
+  // 同じメンバーで割りたいときは「履歴のメンバーから選ぶ」を使う）
+  saveMemberNames({});
+  let memberCount = 2;
   let MEMBERS = ALL_MEMBERS.slice(0, memberCount);
 
   const items = [];
@@ -4667,25 +4670,9 @@ ${text}`;
           <div class="h-store">${esc(entry.storeName) || '店名不明'}</div>
           <div class="h-items">${preview}${more}</div>
           <button class="h-detail-btn" onclick="showHistoryDetail(${i})">詳細を見る</button>
-          <button class="h-detail-btn" onclick="useHistoryMembers(${i})">このメンバーで割り勘</button>
         </div>`;
     }).join('');
   }
-
-  window.useHistoryMembers = function(idx) {
-    const entry = loadHistory()[idx];
-    if (!entry || !entry.members) return;
-    const names = {};
-    entry.members.forEach(m => {
-      if (m.label && m.label !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = m.label;
-    });
-    saveMemberNames(names);
-    memberCount = Math.min(Math.max(entry.members.length, 2), maxMembers());
-    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
-    localStorage.setItem('memberCount', memberCount);
-    updateStepper();
-    showScreen('screen-start');
-  };
 
   window.restoreHistory = function(idx) {
     const entry = loadHistory()[idx];
