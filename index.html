@@ -3067,6 +3067,8 @@
             requests: [{
               image:    { content: base64Image },
               features: [{ type: 'DOCUMENT_TEXT_DETECTION' }],
+              // 日本語＋英語のレシートであることを伝えて読み取り精度を上げる
+              imageContext: { languageHints: ['ja', 'en'] },
             }],
           }),
         });
