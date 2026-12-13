@@ -3775,33 +3775,48 @@ ${text}`;
     return { mismatch: false, sum };
   }
 
+
+  /**
+   * OCRテキストは金額列が先に読まれるなど行が崩れることがあるため、
+   * 座標から復元した行テキストがあればそちらを優先して解析する。
+   * 合計・小計が合わなければ元のOCRテキストでも試し、良い方を採用する
+   * （追加の解析は不一致のときだけ）。コストコ・汎用どちらのフローでも共通。
+   */
+  async function parseReceiptWithClaude(text, claudeKey, photoTexts, photoLineTexts) {
+    const lineTexts = (photoLineTexts || []).filter(t => t && t.trim());
+    if (lineTexts.length !== (photoTexts || []).length || lineTexts.length === 0) {
+      return await parseReceiptOnce(text, claudeKey, photoTexts);
+    }
+    const lineText = lineTexts.length > 1
+      ? lineTexts.map((t, i) => `--- 写真${i + 1} ---\n${t}`).join('\n')
+      : lineTexts[0];
+    if (lineText.trim() === text.trim()) {
+      return await parseReceiptOnce(text, claudeKey, photoTexts);
+    }
+    const isOk = r => r && r.items && r.items.length > 0
+      && !r.totalMismatch && !r.totalUnverifiable && !r.subtotalMismatch;
+    const diff = r => {
+      const sum = r.computedTotal
+        ?? (r.items || []).reduce((a, it) => a + (Number(it.price) || 0), 0);
+      const target = r.subtotal || r.totalAmount || 0;
+      return target > 0 ? Math.abs(sum - target) : Number.MAX_SAFE_INTEGER;
+    };
+    const fromLines = await parseReceiptOnce(lineText, claudeKey, lineTexts);
+    if (isOk(fromLines)) return fromLines;
+    const fromRaw = await parseReceiptOnce(text, claudeKey, photoTexts);
+    if (isOk(fromRaw)) return fromRaw;
+    return diff(fromLines) <= diff(fromRaw) ? fromLines : fromRaw;
+  }
+
   /**
    * Claude AI に OCR テキストを渡して商品リストを返す。
    * @param {string} text - Vision API の fullTextAnnotation.text
    * @param {string} claudeKey - Claude API キー
    * @returns {Promise<{ storeName: string, totalAmount: number, subtotal: number|null, items: {name:string, price:number}[] }>}
    */
-  async function parseReceiptWithClaude(text, claudeKey, photoTexts, photoLineTexts) {
+  async function parseReceiptOnce(text, claudeKey, photoTexts) {
     // コストコは専用フロー（AIは転記のみ、計算はコード側で決定的に行う）
     if (isCostcoReceiptText(text)) {
-      // OCRテキストは金額列が先に来るなど行が崩れることがあるため、
-      // 座標から復元した行テキストがあればそちらを優先して転記させる。
-      // 合計が合わなければ元のOCRテキストでも試し、良い方を採用する
-      // （追加の解析は不一致のときだけ）。
-      const lineTexts = (photoLineTexts || []).filter(t => t && t.trim());
-      if (lineTexts.length === (photoTexts || []).length && lineTexts.length > 0) {
-        const lineText = lineTexts.length > 1
-          ? lineTexts.map((t, i) => `--- 写真${i + 1} ---\n${t}`).join('\n')
-          : lineTexts[0];
-        if (lineText.trim() !== text.trim()) {
-          const fromLines = await parseCostcoReceipt(lineText, claudeKey, lineTexts);
-          if (!fromLines.totalMismatch && !fromLines.totalUnverifiable) return fromLines;
-          const fromRaw = await parseCostcoReceipt(text, claudeKey, photoTexts);
-          if (!fromRaw.totalMismatch && !fromRaw.totalUnverifiable) return fromRaw;
-          const diff = r => Math.abs((r.computedTotal || 0) - (r.totalAmount || 0));
-          return diff(fromLines) <= diff(fromRaw) ? fromLines : fromRaw;
-        }
-      }
       return await parseCostcoReceipt(text, claudeKey, photoTexts);
     }
     const isMultiPhoto = Array.isArray(photoTexts) && photoTexts.length > 1;
