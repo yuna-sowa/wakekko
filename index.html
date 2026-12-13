@@ -1206,6 +1206,58 @@
       white-space: nowrap;
     }
     .home-history-chip:active { background: #FBEFE6; }
+    #historyMemberPicker {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 60, 40, 0.45);
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .picker-sheet {
+      background: #FFFDF9;
+      border-radius: 24px 24px 0 0;
+      width: 100%;
+      max-width: 480px;
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 20px 18px 28px;
+    }
+    .picker-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #7A6353;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+    .picker-item {
+      display: block;
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      color: #333;
+      background: #fff;
+      border: 1.5px solid #E8D8CC;
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      text-align: left;
+    }
+    .picker-item:active { background: #FBEFE6; }
+    .picker-close {
+      display: block;
+      width: 100%;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: #7A6353;
+      background: none;
+      border: none;
+      padding: 10px;
+      cursor: pointer;
+    }
     #homeMemberNames {
       margin: 14px auto 0;
       display: flex;
@@ -2201,6 +2253,7 @@
       <button class="stepper-btn" id="stepperPlus">＋</button>
     </div>
     <div id="homeHistoryMembers"></div>
+    <div id="historyMemberPicker" style="display:none"></div>
     <div id="homeMemberNames"></div>
   </div>
   <div class="paid-toast" id="paidToast">有料版で利用できます</div>
@@ -4313,37 +4366,55 @@ ${text}`;
     $('paidToast').classList.add('show');
     paidToastTimer = setTimeout(() => $('paidToast').classList.remove('show'), 2200);
   }
-  // 履歴に残っている過去のメンバー構成を、ホーム画面で選べるようにする
-  function renderHomeHistoryMembers() {
-    const wrap = $('homeHistoryMembers');
+  // 履歴に残っている過去のメンバー構成を、ホーム画面から選べるようにする
+  function historyMemberCombos() {
     const seen = new Set();
     const combos = [];
     loadHistory().forEach(entry => {
       if (!entry.members || entry.members.length < 2) return;
-      const labels = entry.members.map(m => m.label);
-      const key = labels.join('|');
+      const key = entry.members.map(m => m.label).join('|');
       if (seen.has(key)) return;
       seen.add(key);
       combos.push(entry.members);
     });
-    wrap.innerHTML = combos.slice(0, 6).map((members, i) =>
-      '<button class="home-history-chip" data-combo="' + i + '">' +
-      esc(members.map(m => m.label).join('・')) + '</button>'
-    ).join('');
-    wrap.querySelectorAll('[data-combo]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const members = combos[Number(btn.dataset.combo)];
-        if (!members) return;
-        const names = {};
-        members.forEach(m => {
-          if (m.label && m.label !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = m.label;
+    return combos;
+  }
+  function applyMemberCombo(members) {
+    const names = {};
+    members.forEach(m => {
+      if (m.label && m.label !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = m.label;
+    });
+    saveMemberNames(names);
+    memberCount = Math.min(Math.max(members.length, 2), maxMembers());
+    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
+    localStorage.setItem('memberCount', memberCount);
+    updateStepper();
+  }
+  function renderHomeHistoryMembers() {
+    const wrap = $('homeHistoryMembers');
+    const combos = historyMemberCombos();
+    if (combos.length === 0) { wrap.innerHTML = ''; return; }
+    wrap.innerHTML = '<button class="home-history-chip" id="btnPickHistoryMembers">履歴のメンバーから選ぶ</button>';
+    $('btnPickHistoryMembers').addEventListener('click', () => {
+      const picker = $('historyMemberPicker');
+      picker.innerHTML =
+        '<div class="picker-sheet">' +
+        '<div class="picker-title">履歴のメンバーから選ぶ</div>' +
+        combos.map((members, i) =>
+          '<button class="picker-item" data-combo="' + i + '">' +
+          esc(members.map(m => m.label).join('・')) + '（' + members.length + '人）</button>'
+        ).join('') +
+        '<button class="picker-close" id="btnClosePicker">閉じる</button>' +
+        '</div>';
+      picker.style.display = 'flex';
+      picker.querySelectorAll('[data-combo]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          picker.style.display = 'none';
+          applyMemberCombo(combos[Number(btn.dataset.combo)]);
         });
-        saveMemberNames(names);
-        memberCount = Math.min(Math.max(members.length, 2), maxMembers());
-        MEMBERS = ALL_MEMBERS.slice(0, memberCount);
-        localStorage.setItem('memberCount', memberCount);
-        updateStepper();
       });
+      $('btnClosePicker').addEventListener('click', () => { picker.style.display = 'none'; });
+      picker.addEventListener('click', e => { if (e.target === picker) picker.style.display = 'none'; });
     });
   }
   function renderHomeMemberNames() {
