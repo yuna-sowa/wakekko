@@ -765,6 +765,23 @@
       overflow: hidden;
     }
     #screen-main { display: none; }
+    #btnUndo {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 24px;
+      z-index: 50;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(90, 60, 40, 0.92);
+      border: none;
+      border-radius: 999px;
+      padding: 12px 22px;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(90, 60, 40, 0.35);
+    }
 
     /* 背景グロー */
     .start-glow-top {
@@ -2608,6 +2625,7 @@
 
 <!-- ========== メイン画面 ========== -->
 <div id="screen-main">
+<button id="btnUndo" style="display:none">↩ 元に戻す</button>
 <div class="header">
   <button class="btn-back" id="btnMainBack">← もどる</button>
   <div class="logo">わけっこ</div>
@@ -3146,6 +3164,7 @@
         btnGoMain.onclick = () => {
           console.log('[btnGoMain] 保存データ:', currentParsedResult);
           localStorage.setItem('currentParsedResult', JSON.stringify(currentParsedResult));
+          clearUndo();
           saveToHistory(currentParsedResult);
           items.length = 0; // 既存データをクリアしてOCR結果のみ反映
           receiptTotal = currentParsedResult.totalAmount || 0;
@@ -4011,6 +4030,25 @@ ${text}`;
     };
   }
 
+  // ── 元に戻す（商品の追加・削除・編集） ──────────────────────────
+  const undoStack = [];
+  function pushUndo() {
+    undoStack.push({
+      items: JSON.parse(JSON.stringify(items)),
+      receiptTotal,
+    });
+    if (undoStack.length > 20) undoStack.shift();
+    updateUndoButton();
+  }
+  function updateUndoButton() {
+    const btn = $('btnUndo');
+    if (btn) btn.style.display = undoStack.length > 0 ? 'block' : 'none';
+  }
+  function clearUndo() {
+    undoStack.length = 0;
+    updateUndoButton();
+  }
+
   // ── 商品リスト操作 ────────────────────────────────────────────
   function addItem() {
     const name  = $('itemName').value.trim();
@@ -4018,6 +4056,7 @@ ${text}`;
     if (!name)                     { $('itemName').focus();  return; }
     if (isNaN(price) || price < 0) { $('itemPrice').focus(); return; }
 
+    pushUndo();
     const checked = {};
     MEMBERS.forEach(m => (checked[m.key] = false));
     const newId = nextItemId++;
@@ -4032,6 +4071,7 @@ ${text}`;
   function deleteItem(id) {
     const i = items.findIndex(x => x.id === id);
     if (i === -1) return;
+    pushUndo();
     const item = items[i];
     if (item.fromReceipt) receiptTotal = Math.max(0, receiptTotal - item.price);
     items.splice(i, 1);
@@ -4075,10 +4115,11 @@ ${text}`;
     if (item) {
       if (field === 'name') {
         const v = value.trim();
-        if (v) item.name = v;
+        if (v && v !== item.name) { pushUndo(); item.name = v; }
       } else if (field === 'price') {
         const v = parseInt(String(value).replace(/[^0-9]/g, ''), 10);
-        if (!isNaN(v) && v > 0) {
+        if (!isNaN(v) && v > 0 && v !== item.price) {
+          pushUndo();
           item.price = v;
           if (item.quantity > 1) item.unitPrice = Math.round(v / item.quantity);
         }
@@ -4549,6 +4590,17 @@ ${text}`;
     updateStepper();
   });
   updateStepper();
+
+  $('btnUndo').addEventListener('click', () => {
+    const prev = undoStack.pop();
+    if (!prev) return;
+    items.length = 0;
+    prev.items.forEach(it => items.push(it));
+    receiptTotal = prev.receiptTotal;
+    editingState = null;
+    updateUndoButton();
+    render();
+  });
 
   // ── 履歴 ──────────────────────────────────────────────────────
   const HISTORY_MAX = 3;
