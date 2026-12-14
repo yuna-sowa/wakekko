@@ -1,4 +1,4 @@
-const CACHE_NAME = 'wakekko-v1';
+const CACHE_NAME = 'wakekko-v2';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
