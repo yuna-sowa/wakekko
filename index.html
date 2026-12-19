@@ -8,6 +8,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-192.png">
   <meta name="theme-color" content="#F4A987">
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -756,14 +758,328 @@
     #screen-start {
       min-height: 100vh;
       min-height: 100dvh;
-      background: linear-gradient(170deg, #FDF6EE 0%, #FAF0E6 45%, #F5E8DC 100%);
+      background: #FBF6F0;
+      color: #2B211B;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 20px 24px;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(132px + env(safe-area-inset-bottom));
       position: relative;
       overflow: hidden;
+    }
+    #screen-start > .home-header,
+    #screen-start > .home-card { position: relative; width: 100%; max-width: 440px; }
+    .home-glow {
+      position: absolute;
+      top: -180px; left: 50%;
+      transform: translateX(-50%);
+      width: 560px; height: 520px;
+      background: radial-gradient(circle, rgba(214,120,70,0.20) 0%, rgba(214,120,70,0) 65%);
+      pointer-events: none;
+    }
+    .home-header { display: flex; align-items: center; gap: 8px; height: 44px; }
+    .home-logo {
+      margin: 0 0 0 4px;
+      flex: 1;
+      font-size: 28px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: #B0552B;
+      letter-spacing: 0.02em;
+    }
+    .home-icon-btn {
+      width: 44px; height: 44px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: 0.5px solid rgba(255,255,255,0.9);
+      background: rgba(255,255,255,0.6);
+      -webkit-backdrop-filter: blur(16px) saturate(180%);
+      backdrop-filter: blur(16px) saturate(180%);
+      box-shadow: 0 2px 10px rgba(120,60,30,0.10);
+      color: #7A4A30;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: opacity 100ms ease-out;
+    }
+    .home-icon-btn:active { opacity: 0.5; }
+
+    .home-receipt {
+      position: relative;
+      width: 196px;
+      margin: 20px auto 0;
+      background: #FFFFFF;
+      border-radius: 4px 4px 14px 14px;
+      padding: 16px 20px;
+      transform: rotate(-2deg);
+      box-shadow: 0 12px 32px rgba(140,70,30,0.14), 0 2px 6px rgba(140,70,30,0.08);
+    }
+    .home-receipt-head {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: #B0552B;
+      letter-spacing: 0.3em;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px dashed #EAD6C3;
+    }
+    .home-receipt-row { display: flex; justify-content: space-between; font-size: 11px; line-height: 18px; color: #7A6353; }
+    .home-receipt-row b { font-weight: 600; color: #2B211B; font-variant-numeric: tabular-nums; }
+    .home-receipt-total {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #EAD6C3;
+      font-size: 14px;
+      font-weight: 700;
+      color: #B0552B;
+      font-variant-numeric: tabular-nums;
+    }
+    .home-tagline {
+      position: relative;
+      margin: 32px 0 28px;
+      text-align: center;
+      font-size: 20px;
+      line-height: 1.4;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .home-card {
+      padding: 16px;
+      border-radius: 22px;
+      background: rgba(255,255,255,0.62);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      backdrop-filter: blur(24px) saturate(180%);
+      border: 0.5px solid rgba(255,255,255,0.95);
+      box-shadow: 0 10px 30px rgba(140,70,30,0.10);
+    }
+    .home-card-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
+    .home-card-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .home-count { color: #B0552B; font-variant-numeric: tabular-nums; }
+    .home-count #stepperCount { font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
+    .home-count-unit { font-size: 15px; font-weight: 600; margin-left: 2px; }
+
+    .home-avatars {
+      margin-top: 6px;
+      display: flex;
+      gap: 12px;
+      overflow-x: auto;
+      padding: 10px 6px 4px;
+      scrollbar-width: none;
+    }
+    .home-avatars::-webkit-scrollbar { display: none; }
+    .home-avatar-item { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .home-avatar-wrap { position: relative; width: 52px; height: 52px; }
+    .home-avatar {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: none;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: inherit;
+      font-size: 19px;
+      font-weight: 700;
+      color: #2B211B;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,0.7);
+      cursor: pointer;
+      transition: transform 100ms ease-out;
+    }
+    .home-avatar:active { transform: scale(0.94); }
+    .home-avatar.me { background: #F0A0A8; }
+    .home-avatar.a  { background: #90C8B8; }
+    .home-avatar.b  { background: #C0B0D8; }
+    .home-avatar.c  { background: #E8C088; }
+    .home-avatar.d  { background: #90B8D8; }
+    .home-avatar.e  { background: #98C898; }
+    .home-avatar.f  { background: #E0A0B0; }
+    .home-avatar.g  { background: #C8C088; }
+    .home-avatar-remove {
+      position: absolute;
+      top: -8px; right: -10px;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      border: 2px solid #FFFFFF;
+      background: #EBDDD2;
+      color: #5A3E30;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .home-avatar-remove::after { content: ''; position: absolute; inset: -8px; }
+    .home-avatar-remove:active { opacity: 0.5; }
+    .home-avatar-name {
+      max-width: 60px;
+      font-size: 12px;
+      line-height: 17px;
+      color: #5A3E30;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .home-avatar-add {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 2px dashed #D9B9A6;
+      background: rgba(255,255,255,0.5);
+      color: #B0552B;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 100ms ease-out;
+    }
+    .home-avatar-add:active { transform: scale(0.94); }
+    .home-avatar-add.locked { color: #A08C7E; border-color: #E2D6CC; }
+    .home-avatar-add:disabled { color: #C9B8AA; border-color: #E2D6CC; cursor: default; transform: none; }
+    .home-avatar-add-label { font-size: 12px; line-height: 17px; color: #7A6353; }
+    .home-hint { margin: 2px 4px 0; font-size: 12px; line-height: 17px; color: #7A6353; }
+
+    .home-divider { margin: 10px 4px; height: 1px; background: rgba(120,80,50,0.12); }
+    .home-recent-head { display: flex; align-items: center; justify-content: space-between; margin: -10px 0 -6px 4px; }
+    .home-recent-title { margin: 0; font-size: 13px; line-height: 18px; font-weight: 600; color: #7A6353; }
+    .home-pick-btn {
+      min-height: 44px;
+      border: none;
+      background: none;
+      padding: 0 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: #B0552B;
+      cursor: pointer;
+    }
+    .home-pick-btn:active { opacity: 0.5; }
+    .home-recents { margin: 6px -4px -6px; padding: 2px 4px 8px; display: flex; gap: 6px; flex-wrap: nowrap; overflow: hidden; }
+    .home-recent-chip {
+      flex: 0 1 auto;
+      min-width: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 4px 10px 4px 4px;
+      border-radius: 999px;
+      border: 0.5px solid rgba(255,255,255,0.95);
+      background: rgba(255,255,255,0.75);
+      box-shadow: 0 2px 8px rgba(120,60,30,0.08);
+      color: #2B211B;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 100ms ease-out;
+    }
+    .home-recent-chip:active { transform: scale(0.96); }
+    .home-recent-init {
+      flex-shrink: 0;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: #EBDDD2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .home-recent-name { min-width: 0; max-width: 5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .home-recent-plus { flex-shrink: 0; color: #B0552B; }
+    .home-recent-empty { margin: 0 4px; font-size: 13px; line-height: 44px; color: #7A6353; }
+
+    .home-cta-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 20;
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(251,246,240,0.74);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border-top: 0.5px solid rgba(255,255,255,0.9);
+    }
+    .home-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      max-width: 440px;
+      height: 52px;
+      margin: 0 auto;
+      border: none;
+      border-radius: 26px;
+      background: #B0552B;
+      color: #FFFFFF;
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 600;
+      box-shadow: 0 8px 22px rgba(176,85,43,0.30);
+      cursor: pointer;
+      transition: transform 100ms ease-out;
+    }
+    .home-cta:active { transform: scale(0.97); }
+    .home-cta-note { margin: 8px 0 0; text-align: center; font-size: 12px; line-height: 17px; color: #7A6353; }
+
+    .member-edit-input {
+      margin-top: 14px;
+      width: 100%;
+      box-sizing: border-box;
+      height: 48px;
+      padding: 0 14px;
+      border: 1px solid #D9C6B8;
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: #2B211B;
+      font-family: inherit;
+      font-size: 17px;
+    }
+    .member-edit-input:focus { outline: 2px solid #B0552B; outline-offset: 1px; }
+    .member-edit-head { display: flex; align-items: center; gap: 12px; }
+    .member-edit-head .home-avatar { width: 44px; height: 44px; font-size: 17px; cursor: default; }
+    .member-edit-title { margin: 0; font-size: 17px; font-weight: 700; }
+    .member-edit-sub { margin: 14px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; color: #7A6353; }
+    .member-edit-suggest { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; min-height: 44px; }
+    .member-edit-suggest .home-recent-chip { border: 1px solid #EADCD2; background: #FFFFFF; box-shadow: none; }
+    .member-edit-none { margin: 0; font-size: 13px; line-height: 44px; color: #7A6353; }
+    .member-edit-actions { margin-top: 18px; display: flex; gap: 10px; }
+    .member-edit-cancel, .member-edit-save {
+      height: 48px;
+      border-radius: 24px;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .member-edit-cancel { flex: 0 0 auto; padding: 0 20px; border: 1px solid #E2D6CC; background: #FFFFFF; color: #5A3E30; }
+    .member-edit-save { flex: 1; border: none; background: #B0552B; color: #FFFFFF; }
+
+    #screen-start button:focus-visible { outline: 2px solid #B0552B; outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      .home-avatar:active, .home-avatar-add:active, .home-recent-chip:active, .home-cta:active { transform: none; opacity: 0.8; }
+    }
+    @media (prefers-reduced-transparency: reduce) {
+      .home-icon-btn, .home-card, .home-cta-bar { background: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+    /* 背の低い画面ではレシートのイラストを縮め、さらに低ければ隠して、スクロールなしで収める */
+    @media (max-height: 780px) {
+      .home-receipt { padding: 12px 18px; margin-top: 12px; }
+      .home-receipt-row:nth-of-type(3) { display: none; }
+      .home-tagline { margin: 24px 0 22px; }
+    }
+    @media (max-height: 690px) {
+      .home-receipt { display: none; }
+      .home-tagline { margin: 28px 0 24px; }
     }
     #screen-main { display: none; }
     #btnUndo {
@@ -784,216 +1100,16 @@
       box-shadow: 0 4px 16px rgba(90, 60, 40, 0.35);
     }
 
-    /* 背景グロー */
-    .start-glow-top {
-      position: absolute;
-      top: -120px; left: 50%;
-      transform: translateX(-50%);
-      width: 480px; height: 480px;
-      background: radial-gradient(circle, rgba(201,103,58,0.16) 0%, transparent 65%);
-      pointer-events: none;
-    }
-    .start-glow-br {
-      position: absolute;
-      bottom: -100px; right: -80px;
-      width: 320px; height: 320px;
-      background: radial-gradient(circle, rgba(201,103,58,0.12) 0%, transparent 65%);
-      pointer-events: none;
-    }
 
-    /* フローティングドット */
-    .start-dot {
-      position: absolute;
-      border-radius: 50%;
-      pointer-events: none;
-    }
-    .start-dot--1 {
-      width: 72px; height: 72px;
-      background: rgba(201,103,58,0.07);
-      top: 10%; right: -16px;
-      animation: sdFloat 9s ease-in-out infinite;
-    }
-    .start-dot--2 {
-      width: 44px; height: 44px;
-      background: rgba(232,112,122,0.09);
-      bottom: 22%; left: -10px;
-      animation: sdFloat 11s 1s ease-in-out infinite reverse;
-    }
-    .start-dot--3 {
-      width: 20px; height: 20px;
-      background: rgba(201,103,58,0.11);
-      top: 28%; left: 6%;
-      animation: sdFloat 7s 2s ease-in-out infinite;
-    }
-    .start-dot--4 {
-      width: 32px; height: 32px;
-      background: rgba(232,112,122,0.07);
-      top: 18%; right: 14%;
-      animation: sdFloat 13s 0.5s ease-in-out infinite reverse;
-    }
 
-    /* レシートカード（ヒービジュアル） */
-    .start-receipt {
-      position: relative;
-      width: 192px;
-      background: #FFFFFF;
-      border-radius: 3px 3px 12px 12px;
-      padding: 16px 20px 18px;
-      margin-bottom: 18px;
-      box-shadow:
-        0 6px 32px rgba(160,80,40,0.13),
-        0 2px 8px rgba(160,80,40,0.08),
-        0 0 0 1px rgba(201,103,58,0.06);
-      animation: sdReceiptDrop 0.72s cubic-bezier(0.34,1.56,0.64,1) both;
-    }
 
-    /* ミシン目（上部・下部は点線ボーダーで表現） */
-    .start-receipt::before {
-      content: '';
-      position: absolute;
-      top: 0; left: 0; right: 0;
-      height: 4px;
-      background: repeating-linear-gradient(
-        90deg,
-        #EDD8C4 0px, #EDD8C4 6px,
-        transparent 6px, transparent 12px
-      );
-      border-radius: 3px 3px 0 0;
-    }
-    .start-receipt::after {
-      content: '';
-      position: absolute;
-      bottom: 0; left: 0; right: 0;
-      height: 4px;
-      background: repeating-linear-gradient(
-        90deg,
-        #EDD8C4 0px, #EDD8C4 6px,
-        transparent 6px, transparent 12px
-      );
-      border-radius: 0 0 12px 12px;
-    }
 
-    .start-receipt-head {
-      text-align: center;
-      font-size: 10px;
-      font-weight: 700;
-      color: #C9673A;
-      letter-spacing: 3px;
-      margin-bottom: 10px;
-      padding-bottom: 8px;
-      border-bottom: 1px dashed #EDD8C4;
-    }
-    .start-receipt-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 10.5px;
-      color: #8A7060;
-      margin-bottom: 4px;
-      gap: 8px;
-    }
-    .start-receipt-row .rn {
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .start-receipt-row .rp { font-weight: 700; color: #5A4A40; flex-shrink: 0; }
-    .start-receipt-divider {
-      border: none;
-      border-top: 1px dashed #EDD8C4;
-      margin: 8px 0;
-    }
-    .start-receipt-total {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-weight: 900;
-      font-size: 14px;
-      color: #C9673A;
-    }
 
-    /* ロゴ */
-    .start-logo {
-      font-size: 42px;
-      font-weight: 700;
-      color: #C9673A;
-      letter-spacing: 4px;
-      text-indent: 4px;
-      margin-bottom: 2px;
-      text-shadow: 0 3px 14px rgba(201,103,58,0.18);
-      animation: sdFadeRise 0.55s 0.28s ease both;
-    }
 
-    /* タグライン */
-    .start-tagline {
-      font-size: 13px;
-      font-weight: 500;
-      color: #7A6353;
-      letter-spacing: 1.5px;
-      text-align: center;
-      line-height: 1.7;
-      margin-bottom: 18px;
-      animation: sdFadeRise 0.55s 0.42s ease both;
-    }
 
-    /* ========== 人数選択 ========== */
-    .start-member-select {
-      margin-top: 8px;
-      margin-bottom: 20px;
-      text-align: center;
-      animation: sdFadeRise 0.55s 0.49s ease both;
-    }
-    .start-member-label {
-      font-size: 11px;
-      font-weight: 700;
-      color: #7D6552;
-      letter-spacing: 2.5px;
-      margin-bottom: 10px;
-    }
-    .member-stepper {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-    }
-    .stepper-btn {
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      border: 2px solid #E8D8CC;
-      background: rgba(255,255,255,0.8);
-      font-size: 22px;
-      color: #C9673A;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: inherit;
-      font-weight: 700;
-      line-height: 1;
-      transition: all 0.18s;
-      flex-shrink: 0;
-    }
-    .stepper-btn:not(:disabled):hover { border-color: #C9673A; background: #fff; box-shadow: 0 2px 8px rgba(201,103,58,0.18); }
-    .stepper-btn:disabled { color: #D4C4B8; cursor: default; }
-    .stepper-display {
-      font-size: 30px;
-      font-weight: 900;
-      color: #C9673A;
-      min-width: 72px;
-      text-align: center;
-      letter-spacing: -0.5px;
-      line-height: 1;
-    }
-    .stepper-unit {
-      font-size: 16px;
-      font-weight: 700;
-      color: #B09888;
-      margin-left: 1px;
-    }
     .paid-toast {
       position: fixed;
-      bottom: 52px;
+      bottom: calc(140px + env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
       background: rgba(50,35,25,0.86);
@@ -1011,136 +1127,11 @@
     }
     .paid-toast.show { opacity: 1; }
 
-    /* CTAボタン行 */
-    .btn-cta-row {
-      display: flex;
-      gap: 10px;
-      width: 100%;
-      max-width: 320px;
-      animation: sdFadeRise 0.55s 0.56s ease both;
-    }
 
-    .btn-start {
-      flex: 1;
-      min-width: 0;
-      padding: 16px;
-      background: linear-gradient(145deg, #D4703E 0%, #C9673A 55%, #BE5D32 100%);
-      color: #fff;
-      border: none;
-      border-radius: 100px;
-      font-size: 14px;
-      font-weight: 700;
-      font-family: inherit;
-      letter-spacing: 1.5px;
-      white-space: nowrap;
-      cursor: pointer;
-      box-shadow:
-        0 10px 30px rgba(201,103,58,0.36),
-        0 3px 8px rgba(201,103,58,0.20),
-        inset 0 1px 0 rgba(255,255,255,0.18);
-      transition: transform 0.15s, box-shadow 0.15s;
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-    }
 
-    /* 履歴ボタン */
-    .btn-history {
-      flex: 0 0 auto;
-      padding: 16px;
-      background: rgba(201,103,58,0.10);
-      color: #C9673A;
-      border: 2px solid rgba(201,103,58,0.22);
-      border-radius: 100px;
-      font-size: 14px;
-      font-weight: 700;
-      font-family: inherit;
-      letter-spacing: 1.5px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      white-space: nowrap;
-      transition: transform 0.15s, background 0.15s;
-    }
-    .btn-history:active {
-      transform: scale(0.97);
-      background: rgba(201,103,58,0.16);
-    }
-    .btn-start::before {
-      content: '';
-      position: absolute;
-      top: -50%; left: -70%;
-      width: 45%; height: 200%;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
-      transform: skewX(-20deg);
-      animation: sdShimmer 3.5s 1.8s ease infinite;
-    }
-    .btn-start:active {
-      transform: scale(0.97);
-      box-shadow: 0 4px 14px rgba(201,103,58,0.28);
-    }
-    .btn-start-icon { font-size: 17px; }
-    .btn-history-icon { font-size: 15px; line-height: 1; }
-
-    /* フッター */
-    .start-footer {
-      margin-top: 16px;
-      font-size: 11px;
-      color: #C8B8B0;
-      letter-spacing: 1px;
-      animation: sdFadeRise 0.55s 0.7s ease both;
-    }
-
-    @media (max-height: 720px) {
-      #screen-start { padding: 12px 24px; }
-      .start-tagline { margin-bottom: 12px; }
-      .start-receipt { padding: 12px 18px 14px; margin-bottom: 12px; }
-      .start-logo { font-size: 36px; }
-      .start-member-select { margin-bottom: 14px; }
-      .start-footer { margin-top: 12px; }
-    }
-
-    /* アニメーション */
-    @keyframes sdReceiptDrop {
-      from { opacity: 0; transform: translateY(-28px) rotate(-1.5deg) scale(0.96); }
-      to   { opacity: 1; transform: translateY(0)     rotate(0deg)    scale(1); }
-    }
-    @keyframes sdFadeRise {
-      from { opacity: 0; transform: translateY(14px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    @keyframes sdShimmer {
-      0%   { left: -70%; }
-      100% { left: 160%; }
-    }
-    @keyframes sdFloat {
-      0%, 100% { transform: translateY(0); }
-      50%       { transform: translateY(-10px); }
-    }
 
     /* ========== 履歴画面 ========== */
     /* ========== 設定画面 ========== */
-    .btn-settings {
-      position: absolute;
-      top: 20px;
-      right: 20px;
-      width: 44px; height: 44px;
-      border-radius: 50%;
-      border: 1.5px solid #E8D8CC;
-      background: rgba(255,255,255,0.9);
-      color: #7A6353;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2;
-    }
-    .btn-settings:active { opacity: 0.6; }
     #screen-settings {
       min-height: 100vh;
       background: linear-gradient(170deg, #FDF6EE 0%, #FAF0E6 45%, #F5E8DC 100%);
@@ -1209,32 +1200,7 @@
       text-align: left;
     }
     .settings-row:active { opacity: 0.6; }
-    #homeHistoryMembers {
-      margin: 10px auto 0;
-      min-height: 34px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      max-width: 360px;
-    }
-    .home-history-chip {
-      font-family: inherit;
-      font-size: 12px;
-      font-weight: 700;
-      color: #7A6353;
-      background: rgba(255,255,255,0.85);
-      border: 1.5px solid #E8D8CC;
-      border-radius: 999px;
-      padding: 7px 14px;
-      cursor: pointer;
-      max-width: 100%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .home-history-chip:active { background: #FBEFE6; }
-    #historyMemberPicker {
+    #historyMemberPicker, #memberEditSheet {
       position: fixed;
       inset: 0;
       background: rgba(90, 60, 40, 0.45);
@@ -1244,66 +1210,68 @@
       justify-content: center;
     }
     .picker-sheet {
-      background: #FFFDF9;
-      border-radius: 24px 24px 0 0;
+      position: relative;
+      background: #FFFBF7;
+      border-radius: 22px 22px 0 0;
+      box-shadow: 0 -10px 30px rgba(80,40,20,0.18);
       width: 100%;
       max-width: 480px;
-      max-height: 70vh;
+      max-height: 75vh;
       overflow-y: auto;
-      padding: 20px 18px 28px;
+      box-sizing: border-box;
+      padding: 20px 16px calc(24px + env(safe-area-inset-bottom));
+      color: #2B211B;
+      font-family: inherit;
+    }
+    .picker-sheet::before {
+      content: '';
+      display: block;
+      width: 36px; height: 5px;
+      margin: -8px auto 14px;
+      border-radius: 3px;
+      background: #E2D6CC;
     }
     .picker-title {
-      font-size: 15px;
+      font-size: 17px;
       font-weight: 700;
-      color: #7A6353;
       text-align: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     .picker-item {
-      display: block;
+      display: flex;
+      align-items: center;
+      gap: 12px;
       width: 100%;
+      min-height: 60px;
       font-family: inherit;
-      font-size: 14px;
-      color: #333;
-      background: #fff;
-      border: 1.5px solid #E8D8CC;
+      color: #2B211B;
+      background: #FFFFFF;
+      border: 1px solid #EADCD2;
       border-radius: 16px;
-      padding: 13px 16px;
-      margin-bottom: 10px;
+      padding: 8px 14px;
+      margin-bottom: 8px;
       cursor: pointer;
       text-align: left;
     }
     .picker-item:active { background: #FBEFE6; }
+    .picker-stack { display: inline-flex; flex-shrink: 0; }
+    .picker-stack .home-avatar { width: 30px; height: 30px; font-size: 12px; border: 2px solid #FFFFFF; box-shadow: none; cursor: inherit; }
+    .picker-stack .home-avatar + .home-avatar { margin-left: -10px; }
+    .picker-names { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; }
+    .picker-count { flex-shrink: 0; font-size: 13px; color: #7A6353; }
     .picker-close {
       display: block;
       width: 100%;
+      min-height: 44px;
       font-family: inherit;
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 600;
       color: #7A6353;
       background: none;
       border: none;
       padding: 10px;
       cursor: pointer;
     }
-    #homeMemberNames {
-      margin: 10px auto 0;
-      min-height: 84px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-content: flex-start;
-      gap: 8px 6px;
-      max-width: 360px;
-    }
-    .home-member-name-row {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      flex: 0 1 calc(25% - 5px);
-      min-width: 0;
-    }
-    .home-member-name-row .member-name-dot { width: 10px; height: 10px; }
     .member-name-dot.me { background: #F0A0A8; }
     .member-name-dot.a  { background: #90C8B8; }
     .member-name-dot.b  { background: #C0B0D8; }
@@ -1312,18 +1280,6 @@
     .member-name-dot.e  { background: #98C898; }
     .member-name-dot.f  { background: #E0A0B0; }
     .member-name-dot.g  { background: #C8C088; }
-    .home-member-name-input {
-      flex: 1;
-      min-width: 0;
-      font-family: inherit;
-      font-size: 13px;
-      text-align: center;
-      padding: 6px 10px;
-      border: 1.5px solid #E8D8CC;
-      border-radius: 999px;
-      background: rgba(255,255,255,0.85);
-      color: #333;
-    }
     .member-name-row {
       display: flex;
       align-items: center;
@@ -1430,6 +1386,38 @@
       line-height: 1.7;
       margin-bottom: 12px;
     }
+    .pm-home { background: #FBF6F0; gap: 0; }
+    .pm-home-logo { font-size: 22px; font-weight: 700; color: #B0552B; text-align: left; margin-bottom: 10px; }
+    .pm-home-card {
+      background: rgba(255,255,255,0.8);
+      border: 1px solid #F0E4DA;
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 6px 18px rgba(140,70,30,0.08);
+      text-align: left;
+    }
+    .pm-home-card-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; color: #2B211B; }
+    .pm-home-count { font-size: 24px; color: #B0552B; line-height: 1; }
+    .pm-home-count small { font-size: 12px; margin-left: 1px; }
+    .pm-home-avatars { display: flex; gap: 8px; margin-top: 12px; }
+    .pm-home-avatars .home-avatar { width: 40px; height: 40px; font-size: 15px; }
+    .pm-home-add {
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      border: 2px dashed #D9B9A6;
+      color: #B0552B;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 700;
+    }
+    .pm-home-cta {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 999px;
+      background: #B0552B;
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 700;
+    }
     .pm-receipt {
       background: #fff;
       border-radius: 10px;
@@ -1461,36 +1449,6 @@
       padding-top: 8px;
       font-weight: 700;
       color: #333333;
-    }
-    .pm-logo {
-      font-size: 30px;
-      font-weight: 700;
-      color: #C9673A;
-      letter-spacing: 4px;
-      margin-bottom: 12px;
-    }
-    .pm-label {
-      font-size: 12px;
-      font-weight: 700;
-      color: #7D6552;
-      letter-spacing: 2px;
-      margin-bottom: 8px;
-    }
-    .pm-cta-row {
-      display: flex;
-      flex-shrink: 0;
-      gap: 10px;
-      margin-top: 16px;
-    }
-    .pm-btn-history {
-      padding: 14px 16px;
-      background: rgba(255,255,255,0.9);
-      border: 1.5px solid #E8D8CC;
-      border-radius: 100px;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 700;
-      color: #7A6353;
     }
     .pm-header {
       display: flex;
@@ -1685,12 +1643,6 @@
     .phone-mock .pm-receipt-head { margin-bottom: 6px; }
     .phone-mock .pm-row { padding: 2px 0; }
     .phone-mock .pm-total { margin-top: 6px; padding-top: 6px; }
-    .phone-mock .pm-logo { font-size: 24px; margin-bottom: 6px; }
-    .phone-mock .pm-label { margin-bottom: 6px; }
-    .phone-mock .stepper-btn { width: 36px; height: 36px; }
-    .phone-mock .pm-cta-row { margin-top: 10px; }
-    .phone-mock .btn-start { padding: 12px 16px; }
-    .phone-mock .pm-btn-history { padding: 10px 16px; }
     .phone-mock .btn-analyze { font-size: 15px; letter-spacing: 1px; padding: 16px; line-height: 1.6; }
     .onboarding-card .howto-head { height: 80px; flex-shrink: 0; }
     .onboarding-card .howto-step.active { display: flex; }
@@ -2248,60 +2200,57 @@
 
 <!-- ========== スタート画面 ========== -->
 <div id="screen-start">
-  <button class="btn-settings" id="btnSettings" aria-label="設定">
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <circle cx="12" cy="12" r="3"/>
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-    </svg>
-  </button>
-  <div class="start-glow-top"></div>
-  <div class="start-glow-br"></div>
-  <div class="start-dot start-dot--1"></div>
-  <div class="start-dot start-dot--2"></div>
-  <div class="start-dot start-dot--3"></div>
-  <div class="start-dot start-dot--4"></div>
-
-  <div class="start-tagline">レシートを読み込んで<br>かんたん割り勘</div>
-
-  <div class="start-receipt">
-    <div class="start-receipt-head">RECEIPT</div>
-    <div class="start-receipt-row"><span class="rn">ピザ マルゲリータ</span><span class="rp">¥1,200</span></div>
-    <div class="start-receipt-row"><span class="rn">生ビール ×3</span><span class="rp">¥1,500</span></div>
-    <div class="start-receipt-row"><span class="rn">カルボナーラ</span><span class="rp">¥980</span></div>
-    <div class="start-receipt-row"><span class="rn">チーズリゾット</span><span class="rp">¥1,100</span></div>
-    <hr class="start-receipt-divider">
-    <div class="start-receipt-total"><span>合計</span><span>¥4,780</span></div>
+  <div class="home-glow" aria-hidden="true"></div>
+  <div class="home-header">
+    <h1 class="home-logo">わけっこ</h1>
+    <button class="home-icon-btn" id="btnHistory" aria-label="履歴">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+    </button>
+    <button class="home-icon-btn" id="btnSettings" aria-label="設定">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
   </div>
 
-  <div class="start-logo">わけっこ</div>
+  <div class="home-receipt" aria-hidden="true">
+    <div class="home-receipt-head">RECEIPT</div>
+    <div class="home-receipt-row"><span>ピザ マルゲリータ</span><b>¥1,200</b></div>
+    <div class="home-receipt-row"><span>生ビール ×3</span><b>¥1,500</b></div>
+    <div class="home-receipt-row"><span>カルボナーラ</span><b>¥980</b></div>
+    <div class="home-receipt-total"><span>合計</span><span>¥3,680</span></div>
+  </div>
 
-  <div class="start-member-select">
-    <div class="start-member-label">何人で割り勘？</div>
-    <div class="member-stepper">
-      <button class="stepper-btn" id="stepperMinus" disabled>−</button>
-      <div class="stepper-display"><span id="stepperCount">2</span><span class="stepper-unit">人</span></div>
-      <button class="stepper-btn" id="stepperPlus">＋</button>
+  <p class="home-tagline">レシートを読み込んで<br>かんたん割り勘</p>
+
+  <section class="home-card" aria-labelledby="homeWhoTitle">
+    <div class="home-card-head">
+      <h2 id="homeWhoTitle">だれと割り勘？</h2>
+      <div class="home-count" aria-live="polite"><span id="stepperCount">2</span><span class="home-count-unit">人</span></div>
     </div>
-    <div id="homeHistoryMembers"></div>
-    <div id="historyMemberPicker" style="display:none"></div>
-    <div id="homeMemberNames"></div>
-  </div>
+    <div class="home-avatars" id="homeAvatars"></div>
+    <p class="home-hint">アイコンをタップで名前を変更</p>
+    <div id="homeRecentWrap" style="display:none">
+      <div class="home-divider" aria-hidden="true"></div>
+      <div class="home-recent-head">
+        <p class="home-recent-title" id="homeRecentTitle">最近いっしょに割った人</p>
+        <button class="home-pick-btn" id="btnPickHistoryMembers">
+          <span>履歴から選ぶ</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div class="home-recents" id="homeRecents"></div>
+    </div>
+  </section>
   <div class="paid-toast" id="paidToast">有料版で利用できます</div>
 
-  <div class="btn-cta-row">
-    <button class="btn-start" id="btnGoUpload">
-      <span class="btn-start-icon">🧾</span>
+  <div class="home-cta-bar">
+    <button class="home-cta" id="btnGoUpload">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
       <span>レシートを読み込む</span>
     </button>
-    <button class="btn-history" id="btnHistory">
-      <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="10" cy="10" r="8.5"/>
-        <path d="M10 6v4l2.5 2.5"/>
-      </svg>
-      <span>履歴</span>
-    </button>
+    <p class="home-cta-note">まずはレシートの写真を用意してね</p>
   </div>
-  <div class="start-footer">まずはレシートの写真を用意してね</div>
+  <div id="historyMemberPicker" style="display:none"></div>
+  <div id="memberEditSheet" style="display:none"></div>
 </div>
 
 <!-- ========== カメラ/ライブラリ画面 ========== -->
@@ -2373,8 +2322,8 @@
       <div class="settings-card-title">使い方</div>
       <div class="howto-step">
         <div class="howto-num">1</div>
-        <div class="howto-text">人数を選ぶ
-          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでください。</div>
+        <div class="howto-text">メンバーを選ぶ
+          <div class="howto-sub">ホーム画面の「＋」でいっしょに割り勘する人を追加。アイコンをタップすると名前を変えられます。</div>
         </div>
       </div>
       <div class="howto-step">
@@ -2487,30 +2436,23 @@
     <div class="howto-step">
       <div class="howto-head">
         <div class="howto-num">1</div>
-        <div class="howto-text">人数を選ぶ
-          <div class="howto-sub">ホーム画面で、何人で割り勘するか選んでください。</div>
+        <div class="howto-text">メンバーを選ぶ
+          <div class="howto-sub">ホーム画面の「＋」でいっしょに割り勘する人を追加。アイコンをタップすると名前を変えられます。</div>
         </div>
       </div>
-      <div class="phone-mock">
+      <div class="phone-mock pm-home">
+        <div class="pm-home-logo">わけっこ</div>
         <div class="pm-tagline">レシートを読み込んで<br>かんたん割り勘</div>
-        <div class="pm-receipt">
-          <div class="pm-receipt-head">RECEIPT</div>
-          <div class="pm-row"><span>ピザ マルゲリータ</span><span>¥1,200</span></div>
-          <div class="pm-row"><span>生ビール ×3</span><span>¥1,500</span></div>
-          <div class="pm-row"><span>カルボナーラ</span><span>¥980</span></div>
-          <div class="pm-total"><span>合計</span><span>¥4,780</span></div>
+        <div class="pm-home-card">
+          <div class="pm-home-card-head"><span>だれと割り勘？</span><span class="pm-home-count">3<small>人</small></span></div>
+          <div class="pm-home-avatars">
+            <span class="home-avatar me">自</span>
+            <span class="home-avatar a">A</span>
+            <span class="home-avatar b">B</span>
+            <span class="pm-home-add faq-highlight">＋</span>
+          </div>
         </div>
-        <div class="pm-logo">わけっこ</div>
-        <div class="pm-label">何人で割り勘？</div>
-        <div class="member-stepper">
-          <button class="stepper-btn">−</button>
-          <div class="stepper-display"><span>3</span><span class="stepper-unit">人</span></div>
-          <button class="stepper-btn faq-highlight">＋</button>
-        </div>
-        <div class="pm-cta-row">
-          <button class="btn-start"><span class="btn-start-icon">🧾</span><span>レシートを読み込む</span></button>
-          <button class="pm-btn-history">履歴</button>
-        </div>
+        <div class="pm-home-cta">レシートを読み込む</div>
       </div>
     </div>
     <div class="howto-step">
@@ -4500,7 +4442,7 @@ ${text}`;
   $('itemPrice').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addItem(); } });
   $('itemName').addEventListener('keydown',  e => { if (e.key === 'Enter') { e.preventDefault(); $('itemPrice').focus(); } });
 
-  // 人数ステッパー
+  // 有料版の案内トースト
   let paidToastTimer = null;
   function showPaidToast() {
     clearTimeout(paidToastTimer);
@@ -4531,77 +4473,203 @@ ${text}`;
     localStorage.setItem('memberCount', memberCount);
     updateStepper();
   }
-  function renderHomeHistoryMembers() {
-    const wrap = $('homeHistoryMembers');
-    const combos = historyMemberCombos();
-    if (combos.length === 0) { wrap.innerHTML = ''; return; }
-    wrap.innerHTML = '<button class="home-history-chip" id="btnPickHistoryMembers">履歴のメンバーから選ぶ</button>';
-    $('btnPickHistoryMembers').addEventListener('click', () => {
-      const picker = $('historyMemberPicker');
-      picker.innerHTML =
-        '<div class="picker-sheet">' +
-        '<div class="picker-title">履歴のメンバーから選ぶ</div>' +
-        combos.map((members, i) =>
-          '<button class="picker-item" data-combo="' + i + '">' +
-          esc(members.map(m => m.label).join('・')) + '（' + members.length + '人）</button>'
-        ).join('') +
-        '<button class="picker-close" id="btnClosePicker">閉じる</button>' +
-        '</div>';
-      picker.style.display = 'flex';
-      picker.querySelectorAll('[data-combo]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          picker.style.display = 'none';
-          applyMemberCombo(combos[Number(btn.dataset.combo)]);
-        });
-      });
-      $('btnClosePicker').addEventListener('click', () => { picker.style.display = 'none'; });
-      picker.addEventListener('click', e => { if (e.target === picker) picker.style.display = 'none'; });
-    });
-  }
-  function renderHomeMemberNames() {
+  // ── ホーム：メンバー（アバター） ─────────────────────────────
+  // メンバーは ALL_MEMBERS の先頭から並ぶ枠（自分・A・B…）で、名前は枠ごとに保存する。
+  // 途中の人を外したときは、後ろの人の名前を前に詰める。
+  const RECENT_MAX = 3;
+  const SVG_X = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const SVG_PLUS = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const SVG_LOCK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  const SVG_CHIP_PLUS = '<svg class="home-recent-plus" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+  const ALL_DEFAULT_LABELS = Object.values(DEFAULT_MEMBER_LABELS);
+
+  function memberInitial(label) { return label ? label.charAt(0).toUpperCase() : '?'; }
+  // 今の枠ごとの「自分で付けた名前」（未設定は null）
+  function currentCustomNames() {
     const names = loadMemberNames();
-    $('homeMemberNames').innerHTML = MEMBERS.map(m =>
-      '<div class="home-member-name-row">' +
-      '<span class="member-name-dot ' + m.box + '"></span>' +
-      '<input class="home-member-name-input" data-key="' + m.key + '" maxlength="10" placeholder="' + DEFAULT_MEMBER_LABELS[m.key] + '" value="' + esc(names[m.key] || '') + '">' +
+    return MEMBERS.map(m => names[m.key] || null);
+  }
+  function setMemberSlots(customNames) {
+    const names = {};
+    customNames.forEach((label, i) => { if (label) names[ALL_MEMBERS[i].key] = label; });
+    saveMemberNames(names);
+    memberCount = customNames.length;
+    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
+    localStorage.setItem('memberCount', memberCount);
+    updateStepper();
+  }
+  // 履歴に出てくる人（新しい順・重複なし）。「自分」「Aさん」などの初期の名前は除く
+  function historyPeople() {
+    const seen = new Set();
+    const people = [];
+    loadHistory().forEach(entry => {
+      (entry.members || []).forEach(m => {
+        const label = (m.label || '').trim();
+        if (!label || ALL_DEFAULT_LABELS.includes(label) || seen.has(label)) return;
+        seen.add(label);
+        people.push(label);
+      });
+    });
+    return people;
+  }
+  function addMemberSlot(label) {
+    if (memberCount >= maxMembers()) { showPaidToast(); return; }
+    setMemberSlots(currentCustomNames().concat([label || null]));
+  }
+  function removeMemberSlot(index) {
+    if (index === 0 || memberCount <= 2) return;
+    const slots = currentCustomNames();
+    slots.splice(index, 1);
+    setMemberSlots(slots);
+  }
+
+  function renderHomeMembers() {
+    const canRemove = memberCount > 2;
+    let html = MEMBERS.map((m, i) =>
+      '<div class="home-avatar-item">' +
+        '<div class="home-avatar-wrap">' +
+          '<button class="home-avatar ' + m.box + '" data-edit="' + i + '" aria-label="' + esc(m.label) + 'の名前を変える">' + esc(memberInitial(m.label)) + '</button>' +
+          (i > 0 && canRemove ? '<button class="home-avatar-remove" data-remove="' + i + '" aria-label="' + esc(m.label) + 'を外す">' + SVG_X + '</button>' : '') +
+        '</div>' +
+        '<span class="home-avatar-name">' + esc(m.label) + '</span>' +
       '</div>'
     ).join('');
-    $('homeMemberNames').querySelectorAll('.home-member-name-input').forEach(input => {
-      input.addEventListener('change', () => {
-        const current = loadMemberNames();
-        const v = input.value.trim();
-        if (v) current[input.dataset.key] = v; else delete current[input.dataset.key];
-        saveMemberNames(current);
+    const atPaidMax = memberCount >= PAID_MAX;
+    const locked = !atPaidMax && memberCount >= maxMembers();
+    html +=
+      '<div class="home-avatar-item">' +
+        '<button class="home-avatar-add' + (locked ? ' locked' : '') + '" id="btnAddMember" aria-label="' + (locked ? 'メンバーを追加（有料版）' : 'メンバーを追加') + '"' + (atPaidMax ? ' disabled' : '') + '>' + (locked ? SVG_LOCK : SVG_PLUS) + '</button>' +
+        '<span class="home-avatar-add-label">追加</span>' +
+      '</div>';
+    const wrap = $('homeAvatars');
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openMemberEdit(Number(btn.dataset.edit))));
+    wrap.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => removeMemberSlot(Number(btn.dataset.remove))));
+    $('btnAddMember').addEventListener('click', () => addMemberSlot(null));
+  }
+
+  function renderHomeRecents() {
+    const combos = historyMemberCombos();
+    const people = historyPeople();
+    const wrap = $('homeRecentWrap');
+    if (combos.length === 0 && people.length === 0) { wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+    $('btnPickHistoryMembers').style.display = combos.length ? '' : 'none';
+    $('homeRecentTitle').style.visibility = people.length ? '' : 'hidden';
+    const used = MEMBERS.map(m => m.label);
+    const recents = people.filter(p => !used.includes(p)).slice(0, RECENT_MAX);
+    const box = $('homeRecents');
+    box.style.display = people.length ? '' : 'none';
+    if (recents.length === 0) {
+      box.innerHTML = '<p class="home-recent-empty">みんな追加ずみ</p>';
+      return;
+    }
+    box.innerHTML = recents.map((name, i) =>
+      '<button class="home-recent-chip" data-recent="' + i + '" aria-label="' + esc(name) + 'を追加">' +
+        '<span class="home-recent-init" aria-hidden="true">' + esc(memberInitial(name)) + '</span>' +
+        '<span class="home-recent-name">' + esc(name) + '</span>' + SVG_CHIP_PLUS +
+      '</button>'
+    ).join('');
+    box.querySelectorAll('[data-recent]').forEach(btn =>
+      btn.addEventListener('click', () => addMemberSlot(recents[Number(btn.dataset.recent)])));
+  }
+
+  $('btnPickHistoryMembers').addEventListener('click', () => {
+    const combos = historyMemberCombos();
+    if (combos.length === 0) return;
+    const picker = $('historyMemberPicker');
+    picker.innerHTML =
+      '<div class="picker-sheet" role="dialog" aria-label="履歴のメンバーから選ぶ">' +
+      '<div class="picker-title">履歴のメンバーから選ぶ</div>' +
+      combos.map((members, i) =>
+        '<button class="picker-item" data-combo="' + i + '">' +
+          '<span class="picker-stack" aria-hidden="true">' +
+            members.slice(0, 4).map(m => '<span class="home-avatar ' + esc(m.box || m.key) + '">' + esc(memberInitial(m.label)) + '</span>').join('') +
+          '</span>' +
+          '<span class="picker-names">' + esc(members.map(m => m.label).join('・')) + '</span>' +
+          '<span class="picker-count">' + members.length + '人</span>' +
+        '</button>'
+      ).join('') +
+      '<button class="picker-close" id="btnClosePicker">閉じる</button>' +
+      '</div>';
+    picker.style.display = 'flex';
+    const close = () => { picker.style.display = 'none'; };
+    picker.querySelectorAll('[data-combo]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        close();
+        applyMemberCombo(combos[Number(btn.dataset.combo)]);
       });
     });
+    $('btnClosePicker').addEventListener('click', close);
+    picker.onclick = e => { if (e.target === picker) close(); };
+  });
+
+  // アバターをタップ → 名前を変えるシート（履歴に出てくる人を候補に出す）
+  function openMemberEdit(index) {
+    const m = MEMBERS[index];
+    if (!m) return;
+    const custom = currentCustomNames()[index] || '';
+    const sheet = $('memberEditSheet');
+    sheet.innerHTML =
+      '<div class="picker-sheet" role="dialog" aria-labelledby="memberEditTitle">' +
+        '<div class="member-edit-head">' +
+          '<span class="home-avatar ' + m.box + '" id="memberEditAvatar" aria-hidden="true">' + esc(memberInitial(m.label)) + '</span>' +
+          '<h3 class="member-edit-title" id="memberEditTitle">名前を変える</h3>' +
+        '</div>' +
+        '<input class="member-edit-input" id="memberEditInput" maxlength="10" aria-label="名前" placeholder="' + esc(DEFAULT_MEMBER_LABELS[m.key]) + '" value="' + esc(custom) + '">' +
+        '<p class="member-edit-sub" id="memberEditSub"></p>' +
+        '<div class="member-edit-suggest" id="memberEditSuggest"></div>' +
+        '<div class="member-edit-actions">' +
+          '<button class="member-edit-cancel" id="memberEditCancel">キャンセル</button>' +
+          '<button class="member-edit-save" id="memberEditSave">決定</button>' +
+        '</div>' +
+      '</div>';
+    sheet.style.display = 'flex';
+    const input = $('memberEditInput');
+    const close = () => { sheet.style.display = 'none'; sheet.innerHTML = ''; };
+    const commit = label => {
+      const slots = currentCustomNames();
+      const v = (label || '').trim();
+      slots[index] = v && v !== DEFAULT_MEMBER_LABELS[m.key] ? v : null;
+      close();
+      setMemberSlots(slots);
+    };
+    const others = MEMBERS.filter((_, i) => i !== index).map(x => x.label);
+    const renderSuggest = () => {
+      const q = input.value.trim();
+      $('memberEditAvatar').textContent = memberInitial(q || m.label);
+      const list = historyPeople().filter(p => !others.includes(p) && (!q || p.includes(q))).slice(0, 4);
+      $('memberEditSub').textContent = list.length ? (q ? '候補' : '最近の人から選ぶ') : '';
+      const box = $('memberEditSuggest');
+      if (list.length === 0) {
+        box.innerHTML = q ? '<p class="member-edit-none">新しい名前として追加されます</p>' : '';
+        box.style.minHeight = q ? '' : '0';
+        return;
+      }
+      box.style.minHeight = '';
+      box.innerHTML = list.map((name, i) =>
+        '<button class="home-recent-chip" data-pick="' + i + '" aria-label="' + esc(name) + 'にする">' +
+          '<span class="home-recent-init" aria-hidden="true">' + esc(memberInitial(name)) + '</span>' +
+          '<span class="home-recent-name">' + esc(name) + '</span>' +
+        '</button>'
+      ).join('');
+      box.querySelectorAll('[data-pick]').forEach(btn =>
+        btn.addEventListener('click', () => commit(list[Number(btn.dataset.pick)])));
+    };
+    renderSuggest();
+    input.addEventListener('input', renderSuggest);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commit(input.value); } });
+    $('memberEditSave').addEventListener('click', () => commit(input.value));
+    $('memberEditCancel').addEventListener('click', close);
+    sheet.onclick = e => { if (e.target === sheet) close(); };
   }
+
+  // 旧ステッパーの名残の関数名。ホームのメンバー表示をまとめて描き直す
   function updateStepper() {
     $('stepperCount').textContent = memberCount;
-    $('stepperMinus').disabled = memberCount <= 2;
-    const atPaidMax = memberCount >= PAID_MAX;
-    $('stepperPlus').textContent = (!atPaidMax && memberCount >= maxMembers()) ? '🔒' : '＋';
-    $('stepperPlus').disabled = atPaidMax;
-    renderHomeHistoryMembers();
-    renderHomeMemberNames();
+    renderHomeMembers();
+    renderHomeRecents();
   }
-  $('stepperMinus').addEventListener('click', () => {
-    if (memberCount <= 2) return;
-    memberCount--;
-    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
-    localStorage.setItem('memberCount', memberCount);
-    updateStepper();
-  });
-  $('stepperPlus').addEventListener('click', () => {
-    if (memberCount >= maxMembers()) { showPaidToast(); return; }
-    // 人数を増やしたとき、新しく増えた人の名前欄は空欄にする（前回の名前を消す手間をなくす）
-    const names = loadMemberNames();
-    delete names[ALL_MEMBERS[memberCount].key];
-    saveMemberNames(names);
-    memberCount++;
-    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
-    localStorage.setItem('memberCount', memberCount);
-    updateStepper();
-  });
   updateStepper();
 
   $('btnUndo').addEventListener('click', () => {
