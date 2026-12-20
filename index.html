@@ -756,8 +756,8 @@
 
     /* ========== スタート画面 ========== */
     #screen-start {
-      min-height: 100vh;
-      min-height: 100dvh;
+      height: 100vh;
+      height: 100dvh;
       background: #FBF6F0;
       color: #2B211B;
       display: flex;
@@ -860,6 +860,12 @@
     }
     .home-card-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
     .home-card-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+    .home-card-head h2 { white-space: nowrap; }
+    @media (max-width: 359px) {
+      .home-count-wrap { gap: 6px; }
+      .home-avatar-add, .home-avatar-minus { width: 36px; height: 36px; }
+      .home-count #stepperCount { font-size: 30px; }
+    }
     .home-count { color: #B0552B; font-variant-numeric: tabular-nums; }
     .home-count #stepperCount { font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
     .home-count-unit { font-size: 15px; font-weight: 600; margin-left: 2px; }
@@ -873,6 +879,7 @@
       column-gap: 8px;
       padding: 10px 6px 4px;
     }
+    .home-avatar-item.is-placeholder { visibility: hidden; }
     .home-avatar-item { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .home-avatar-wrap { position: relative; width: 52px; height: 52px; }
     .home-avatar {
@@ -925,9 +932,10 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .home-count-wrap { display: flex; align-items: center; gap: 12px; }
+    .home-count-wrap { display: flex; align-items: center; gap: 10px; }
+    .home-count { min-width: 2.2em; text-align: center; }
     /* 追加ボタンは人数によって動かないよう見出しの横に固定 */
-    .home-avatar-add {
+    .home-avatar-add, .home-avatar-minus {
       position: relative;
       width: 40px; height: 40px;
       flex-shrink: 0;
@@ -942,8 +950,9 @@
       cursor: pointer;
       transition: transform 100ms ease-out;
     }
-    .home-avatar-add::after { content: ''; position: absolute; inset: -4px; }
-    .home-avatar-add:active { transform: scale(0.94); }
+    .home-avatar-add::after, .home-avatar-minus::after { content: ''; position: absolute; inset: -4px; }
+    .home-avatar-add:active, .home-avatar-minus:active { transform: scale(0.94); }
+    .home-avatar-minus:disabled { color: #C9B8AA; border-color: #E2D6CC; cursor: default; transform: none; }
     .home-avatar-add.locked { color: #A08C7E; border-color: #E2D6CC; }
     .home-avatar-add:disabled { color: #C9B8AA; border-color: #E2D6CC; cursor: default; transform: none; }
     .home-hint { margin: 2px 4px 0; font-size: 12px; line-height: 17px; color: #7A6353; }
@@ -1075,16 +1084,27 @@
     @media (prefers-reduced-transparency: reduce) {
       .home-icon-btn, .home-card, .home-cta-bar { background: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
     }
-    /* 背の低い画面ではレシートのイラストを縮め、さらに低ければ隠して、スクロールなしで収める */
-    @media (max-height: 780px) {
-      .home-receipt { padding: 12px 18px; margin-top: 12px; }
-      .home-receipt-row:nth-of-type(3) { display: none; }
-      .home-tagline { margin: 24px 0 22px; }
-    }
-    @media (max-height: 690px) {
-      .home-receipt { display: none; }
-      .home-tagline { margin: 28px 0 24px; }
-    }
+    /* ホームはスクロールさせない。収まらないときは fitHome() が data-fit を1段ずつ上げて、
+       飾り（レシートの絵→キャッチコピー）から順に縮め、最後にアバターや余白を詰める */
+    #screen-start[data-fit] .home-receipt { padding: 12px 18px; margin-top: 12px; }
+    #screen-start[data-fit] .home-receipt-row:nth-of-type(3) { display: none; }
+    #screen-start[data-fit] .home-tagline { margin: 24px 0 22px; }
+    #screen-start[data-fit="2"] .home-receipt, #screen-start[data-fit="3"] .home-receipt,
+    #screen-start[data-fit="4"] .home-receipt, #screen-start[data-fit="5"] .home-receipt,
+    #screen-start[data-fit="6"] .home-receipt { display: none; }
+    #screen-start[data-fit="2"] .home-tagline { margin: 28px 0 24px; }
+    #screen-start[data-fit="3"] .home-tagline { margin: 14px 0 14px; font-size: 17px; }
+    #screen-start[data-fit="4"] .home-tagline, #screen-start[data-fit="5"] .home-tagline,
+    #screen-start[data-fit="6"] .home-tagline { display: none; }
+    #screen-start[data-fit="4"] .home-card, #screen-start[data-fit="5"] .home-card,
+    #screen-start[data-fit="6"] .home-card { margin-top: 14px; }
+    #screen-start[data-fit="5"] .home-avatars, #screen-start[data-fit="6"] .home-avatars { row-gap: 8px; padding-top: 8px; }
+    #screen-start[data-fit="5"] .home-avatar-wrap, #screen-start[data-fit="5"] .home-avatar,
+    #screen-start[data-fit="6"] .home-avatar-wrap, #screen-start[data-fit="6"] .home-avatar { width: 44px; height: 44px; font-size: 17px; }
+    #screen-start[data-fit="5"] .home-avatar-item, #screen-start[data-fit="6"] .home-avatar-item { gap: 3px; }
+    #screen-start[data-fit="6"] .home-hint { display: none; }
+    #screen-start[data-fit="6"] .home-card { padding: 12px 16px; }
+    #screen-start[data-fit="6"] .home-cta-note { display: none; }
     #screen-main { display: none; }
     #btnUndo {
       position: fixed;
@@ -2229,6 +2249,7 @@
     <div class="home-card-head">
       <h2 id="homeWhoTitle">だれと割り勘？</h2>
       <div class="home-count-wrap">
+        <button class="home-avatar-minus" id="btnRemoveMember" aria-label="メンバーを減らす"></button>
         <div class="home-count" aria-live="polite"><span id="stepperCount">2</span><span class="home-count-unit">人</span></div>
         <button class="home-avatar-add" id="btnAddMember" aria-label="メンバーを追加"></button>
       </div>
@@ -4486,6 +4507,7 @@ ${text}`;
   const RECENT_MAX = 3;
   const SVG_X = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const SVG_PLUS = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
+  const SVG_MINUS = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
   const SVG_LOCK = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
   const SVG_CHIP_PLUS = '<svg class="home-recent-plus" width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M6 2v8M2 6h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const ALL_DEFAULT_LABELS = Object.values(DEFAULT_MEMBER_LABELS);
@@ -4540,9 +4562,15 @@ ${text}`;
         '</div>' +
         '<span class="home-avatar-name">' + esc(m.label) + '</span>' +
       '</div>'
-    ).join('');
+    ).join('') +
+      // 最大人数分の場所を先に取っておき、人数を変えても＋−ボタンや画面の配置が動かないようにする
+      '<div class="home-avatar-item is-placeholder" aria-hidden="true"><div class="home-avatar-wrap"></div><span class="home-avatar-name">&nbsp;</span></div>'
+        .repeat(Math.max(0, maxMembers() - memberCount));
     const atPaidMax = memberCount >= PAID_MAX;
     const locked = !atPaidMax && memberCount >= maxMembers();
+    const minusBtn = $('btnRemoveMember');
+    minusBtn.disabled = memberCount <= 2;
+    minusBtn.innerHTML = SVG_MINUS;
     const addBtn = $('btnAddMember');
     addBtn.classList.toggle('locked', locked);
     addBtn.disabled = atPaidMax;
@@ -4554,6 +4582,25 @@ ${text}`;
     wrap.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => removeMemberSlot(Number(btn.dataset.remove))));
   }
   $('btnAddMember').addEventListener('click', () => addMemberSlot(null));
+  // マイナスは最後の人を外す（＋で足した順の逆）
+  $('btnRemoveMember').addEventListener('click', () => removeMemberSlot(memberCount - 1));
+
+  // ホームをスクロールなしで収める：カードの下端が下のボタン帯に重ならない段階まで詰める
+  const HOME_FIT_MAX = 6;
+  function fitHome() {
+    const screen = $('screen-start');
+    if (!screen || screen.offsetHeight === 0) return;
+    const card = screen.querySelector('.home-card');
+    const bar = screen.querySelector('.home-cta-bar');
+    let level = 0;
+    for (; level <= HOME_FIT_MAX; level++) {
+      if (level === 0) screen.removeAttribute('data-fit');
+      else screen.setAttribute('data-fit', level);
+      if (card.getBoundingClientRect().bottom + 8 <= bar.getBoundingClientRect().top) break;
+    }
+  }
+  window.addEventListener('resize', fitHome);
+  if (window.ResizeObserver) new ResizeObserver(fitHome).observe($('screen-start'));
 
   function renderHomeRecents() {
     const combos = historyMemberCombos();
@@ -4676,6 +4723,7 @@ ${text}`;
     $('stepperCount').textContent = memberCount;
     renderHomeMembers();
     renderHomeRecents();
+    fitHome();
   }
   updateStepper();
 
