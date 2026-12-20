@@ -4179,6 +4179,13 @@
    * photoTexts が2件以上のときは複数枚モード: 写真ごとに photoBlocks で転記させ、
    * つなぎ目の重複排除は resolveCostcoBlocks がコード側で決定的に行う。
    */
+  // 数字 n が、読み取った文字の中にそのまま書かれているか（3,771 のカンマ区切りも同じとみなす）。
+  // 前後が数字のときは別の数字の一部なので数えない（13771 の中の 3771 など）
+  function numberAppearsInText(n, text) {
+    const t = String(text || '').replace(/(\d)[,，](?=\d)/g, '$1');
+    return new RegExp('(^|\\D)' + String(n) + '(?!\\d)').test(t);
+  }
+
   async function parseCostcoReceipt(text, claudeKey, photoTexts) {
     const isMultiPhoto = Array.isArray(photoTexts) && photoTexts.length > 1;
     const prompt = isMultiPhoto ? `あなたはレシートの転記係です。以下のコストコのレシートOCRテキストを転記してJSONのみで返してください。説明文は不要です。
@@ -4216,7 +4223,7 @@
 - 印字された商品行は1行も漏らさないでください。転記した item の件数が、金額がプラスのコード行の数と一致するか確認してください
 - \`>>> BEGIN BOTTOM OF BASKET <<<\` から \`>>> BOTTOM OF BASKET ITEM COUNT N <<<\` までの区間内にある商品も通常の商品です。区間内の商品をまとめたり省略したりしないでください（同じ商品が2行続いていれば2件とも転記してください）
 - 商品名に " （二重引用符）や改行を含めないでください
-- レシート下部の「合計」「8%対象」「10%対象」「御買上げ点数」は**最後の写真**に写っている値をトップレベルの項目に転記してください（無ければ0）
+- レシート下部の「合計」「8%対象」「10%対象」「御買上げ点数」は**最後の写真**に写っている値をトップレベルの項目に転記してください（写っていなければ必ず0。商品の金額から計算して埋めることは禁止です）
 
 ## 返答形式（JSONのみ、余分なテキストなし）
 {"storeName":"","totalAmount":0,"tax8Amount":0,"tax10Amount":0,"itemCount":0,"photoBlocks":[[{"type":"item","code":"","name":"","quantity":1,"unitPrice":0,"amount":0,"tax":"T"}],[{"type":"discount","code":"","name":"","amount":0,"tax":"T"}]]}
@@ -4252,7 +4259,7 @@ ${text}` : `あなたはレシートの転記係です。以下のコストコ�
 - 印字された商品行は1行も漏らさないでください。転記した item の件数が、金額がプラスのコード行の数と一致するか確認してください
 - \`>>> BEGIN BOTTOM OF BASKET <<<\` から \`>>> BOTTOM OF BASKET ITEM COUNT N <<<\` までの区間内にある商品も通常の商品です。区間内の商品をまとめたり省略したりしないでください（同じ商品が2行続いていれば2件とも転記してください）
 - 商品名に " （二重引用符）や改行を含めないでください
-- レシート下部の「合計」「8%対象」「10%対象」「御買上げ点数」はトップレベルの項目に転記してください（無ければ0）
+- レシート下部の「合計」「8%対象」「10%対象」「御買上げ点数」はトップレベルの項目に転記してください（写っていなければ必ず0。商品の金額から計算して埋めることは禁止です）
 
 ## 返答形式（JSONのみ、余分なテキストなし）
 {"storeName":"","totalAmount":0,"tax8Amount":0,"tax10Amount":0,"itemCount":0,"blocks":[{"type":"item","code":"","name":"","quantity":1,"unitPrice":0,"amount":0,"tax":"T"},{"type":"discount","code":"","name":"","amount":0,"tax":"T"}]}
@@ -4279,11 +4286,16 @@ ${text}`;
       throw new Error('AIの応答を正しく読み取れませんでした。お手数ですが「再解析する」ボタンでもう一度お試しください。');
     }
 
+    // 8%対象・10%対象・点数は、写真に写っていないのにAIが数字を埋めてくることがある
+    // （合計までしか写っていないレシートで起きた）。読み取った文字の中に
+    // その数字が実際にあるときだけ照合に使い、なければ「写っていない」(0) とする
+    const ocrAll = [text, ...(photoTexts || [])].join('\n');
+    const printed = n => (n > 0 && numberAppearsInText(n, ocrAll)) ? n : 0;
     const meta = {
       totalAmount: Number(parsed.totalAmount) || 0,
-      tax8Amount: Number(parsed.tax8Amount) || 0,
-      tax10Amount: Number(parsed.tax10Amount) || 0,
-      itemCount: Number(parsed.itemCount) || 0,
+      tax8Amount: printed(Number(parsed.tax8Amount) || 0),
+      tax10Amount: printed(Number(parsed.tax10Amount) || 0),
+      itemCount: printed(Number(parsed.itemCount) || 0),
     };
     // 複数枚のときは写真ごとの blocks を、つなぎ目の重複を除いて1本に解決する
     const blocks = (isMultiPhoto && Array.isArray(parsed.photoBlocks) && parsed.photoBlocks.some(Array.isArray))
