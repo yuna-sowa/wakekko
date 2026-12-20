@@ -4473,8 +4473,9 @@ ${text}`;
 
   // 有料版の案内トースト
   let paidToastTimer = null;
-  function showPaidToast() {
+  function showPaidToast(message = '有料版で利用できます') {
     clearTimeout(paidToastTimer);
+    $('paidToast').textContent = message;
     $('paidToast').classList.add('show');
     paidToastTimer = setTimeout(() => $('paidToast').classList.remove('show'), 2200);
   }
@@ -4543,6 +4544,7 @@ ${text}`;
     return people;
   }
   function addMemberSlot(label) {
+    if (memberCount >= PAID_MAX) { showPaidToast(`割り勘できるのは${PAID_MAX}人までです`); return; }
     if (memberCount >= maxMembers()) { showPaidToast(); return; }
     setMemberSlots(currentCustomNames().concat([label || null]));
   }
