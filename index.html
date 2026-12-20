@@ -2248,7 +2248,25 @@
       padding: 14px 18px;
       margin-bottom: 4px;
     }
-    .ocr-header-store { font-size: 15px; font-weight: 700; line-height: 1.4; color: #5A4030; }
+    .ocr-header-store-wrap { flex: 1; min-width: 0; }
+    .ocr-header-store-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #A98A76; }
+    .ocr-header-store {
+      display: block;
+      width: 100%;
+      margin: 2px 0 0 -6px;
+      padding: 4px 6px;
+      border: 1.5px dashed transparent;
+      border-radius: 8px;
+      background: transparent;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #5A4030;
+    }
+    .ocr-header-store:placeholder-shown { border-color: #E8C9B4; background: #FFF8F3; }
+    .ocr-header-store::placeholder { color: #C9A892; font-weight: 600; }
+    .ocr-header-store:focus { outline: none; border-style: solid; border-color: #C9673A; background: #FFFFFF; }
     .ocr-header-total { text-align: right; flex-shrink: 0; }
     .ocr-header-total-label { font-size: 10px; font-weight: 700; letter-spacing: 2px; color: #A98A76; }
     .ocr-header-total-amount { font-size: 20px; font-weight: 900; line-height: 1.3; color: #C9673A; }
@@ -3183,14 +3201,14 @@
           // レシートの合計自体を読み取れず照合できなかった場合も、黙って通さず知らせる
           warningRow = `<div class="ocr-warning">⚠ レシートの合計を読み取れなかったため、合計を確認できませんでした。金額を見直してください</div>`;
         }
-        const headerRow = (currentParsedResult.storeName || currentParsedResult.totalAmount)
-          ? `<div class="ocr-header">`
-            + `<div class="ocr-header-store">${esc(currentParsedResult.storeName || '')}</div>`
+        // 店名は読み取れなくても空欄のまま手で入れられるようにする（履歴・共有に使われる）
+        const headerRow = `<div class="ocr-header">`
+            + `<div class="ocr-header-store-wrap"><div class="ocr-header-store-label">店名</div>`
+            + `<input class="ocr-header-store" id="ocrStoreName" type="text" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="店名を入力" aria-label="店名" value="${esc(currentParsedResult.storeName || '')}"></div>`
             + (currentParsedResult.totalAmount
               ? `<div class="ocr-header-total"><div class="ocr-header-total-label">合計</div><div class="ocr-header-total-amount">¥${currentParsedResult.totalAmount.toLocaleString()}</div></div>`
               : '')
-            + `</div>`
-          : '';
+            + `</div>`;
         const metaRows = headerRow + warningRow;
         ocrParsed.innerHTML = metaRows + currentParsedResult.items
           .map(it => {
@@ -3202,6 +3220,9 @@
               + `</div>`;
           })
           .join('');
+        const storeInput = $('ocrStoreName');
+        storeInput.addEventListener('input', () => { currentParsedResult.storeName = storeInput.value.trim(); });
+        storeInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) storeInput.blur(); });
         btnGoMain.textContent   = '割り勘リストに追加して進む';
         btnGoMain.style.display = 'block';
         btnGoMain.onclick = () => {
