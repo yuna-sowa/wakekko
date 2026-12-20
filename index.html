@@ -4567,20 +4567,27 @@ ${text}`;
     });
     return combos;
   }
+  // 履歴の組み合わせに入れ替える。並び順どおりに 自分・A・B… の枠へ入れ直し、名前のない人は初期の呼び名にする
   function applyMemberCombo(members) {
+    const count = Math.min(Math.max(members.length, 2), maxMembers());
+    const list = ALL_MEMBERS.slice(0, count);
     const names = {};
-    members.forEach(m => {
-      if (m.label && m.label !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = m.label;
+    members.slice(0, count).forEach((m, i) => {
+      const label = (m.label || '').trim();
+      if (label && !ALL_DEFAULT_LABELS.includes(label)) names[list[i].key] = label;
     });
-    saveMemberNames(names);
-    memberCount = Math.min(Math.max(members.length, 2), maxMembers());
-    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
-    localStorage.setItem('memberCount', memberCount);
-    updateStepper();
+    // 中身の人が入れ替わった枠は、品目の割り当てを引き継がない
+    const before = new Map(MEMBERS.map(m => [m.key, m.label]));
+    const changed = ALL_MEMBERS
+      .filter(m => before.get(m.key) !== (list.includes(m) ? (names[m.key] || DEFAULT_MEMBER_LABELS[m.key]) : undefined))
+      .map(m => m.key);
+    clearAssignments(changed);
+    setMembers(list, names);
   }
   // ── ホーム：メンバー（アバター） ─────────────────────────────
-  // メンバーは ALL_MEMBERS の先頭から並ぶ枠（自分・A・B…）で、名前は枠ごとに保存する。
-  // 途中の人を外したときは、後ろの人の名前を前に詰める。
+  // MEMBERS は ALL_MEMBERS（自分・A・B…の枠）から選んだ人の並び。名前は枠の key ごとに保存する。
+  // 各人は自分の枠を持ち続け、初期の呼び名・色・品目の割り当てはその枠に付いている。
+  // 途中の人を外してもほかの人の枠は動かさない（前に詰めると、呼び名・色・割り当てが隣の人へずれるため）。
   const RECENT_MAX = 3;
   const SVG_X = '<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 2l6 6M8 2l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
   const SVG_PLUS = '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
@@ -4590,19 +4597,22 @@ ${text}`;
   const ALL_DEFAULT_LABELS = Object.values(DEFAULT_MEMBER_LABELS);
 
   function memberInitial(label) { return label ? label.charAt(0).toUpperCase() : '?'; }
-  // 今の枠ごとの「自分で付けた名前」（未設定は null）
-  function currentCustomNames() {
-    const names = loadMemberNames();
-    return MEMBERS.map(m => names[m.key] || null);
-  }
-  function setMemberSlots(customNames) {
-    const names = {};
-    customNames.forEach((label, i) => { if (label) names[ALL_MEMBERS[i].key] = label; });
+  function setMembers(list, names) {
     saveMemberNames(names);
-    memberCount = customNames.length;
-    MEMBERS = ALL_MEMBERS.slice(0, memberCount);
+    MEMBERS = list;
+    memberCount = list.length;
     localStorage.setItem('memberCount', memberCount);
     updateStepper();
+    // 割り勘画面に品目が残っていれば描き直す（戻ったときに古い表示が残らないように）
+    if (items.length) render();
+  }
+  // 外した人・入れ替わった人の枠の割り当てを品目から消す（あとでその枠を別の人が使っても引き継がない）
+  function clearAssignments(keys) {
+    if (!keys.length) return;
+    items.forEach(it => keys.forEach(k => {
+      if (it.checked) it.checked[k] = false;
+      if (it.qty) it.qty[k] = 0;
+    }));
   }
   // 履歴に出てくる人（新しい順・重複なし）。「自分」「Aさん」などの初期の名前は除く
   function historyPeople() {
@@ -4621,13 +4631,22 @@ ${text}`;
   function addMemberSlot(label) {
     if (memberCount >= PAID_MAX) { showPaidToast(`割り勘できるのは${PAID_MAX}人までです`); return; }
     if (memberCount >= maxMembers()) { showPaidToast(); return; }
-    setMemberSlots(currentCustomNames().concat([label || null]));
+    // 空いている枠のうち先頭のものを使い、並びの一番後ろに入れる
+    const slot = ALL_MEMBERS.find(m => !MEMBERS.includes(m));
+    const names = loadMemberNames();
+    if (label) names[slot.key] = label; else delete names[slot.key];
+    clearAssignments([slot.key]);
+    setMembers(MEMBERS.concat([slot]), names);
   }
+  // その人だけを外す。ほかの人の呼び名・色・割り当てはそのまま
   function removeMemberSlot(index) {
     if (index === 0 || memberCount <= 2) return;
-    const slots = currentCustomNames();
-    slots.splice(index, 1);
-    setMemberSlots(slots);
+    const removed = MEMBERS[index];
+    if (!removed) return;
+    const names = loadMemberNames();
+    delete names[removed.key];
+    clearAssignments([removed.key]);
+    setMembers(MEMBERS.filter((_, i) => i !== index), names);
   }
 
   function renderHomeMembers() {
@@ -4746,7 +4765,7 @@ ${text}`;
   function openMemberEdit(index) {
     const m = MEMBERS[index];
     if (!m) return;
-    const custom = currentCustomNames()[index] || '';
+    const custom = loadMemberNames()[m.key] || '';
     const sheet = $('memberEditSheet');
     sheet.innerHTML =
       '<div class="picker-sheet" role="dialog" aria-labelledby="memberEditTitle">' +
@@ -4766,11 +4785,11 @@ ${text}`;
     const input = $('memberEditInput');
     const close = () => { sheet.style.display = 'none'; sheet.innerHTML = ''; };
     const commit = label => {
-      const slots = currentCustomNames();
+      const names = loadMemberNames();
       const v = (label || '').trim();
-      slots[index] = v && v !== DEFAULT_MEMBER_LABELS[m.key] ? v : null;
+      if (v && v !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = v; else delete names[m.key];
       close();
-      setMemberSlots(slots);
+      setMembers(MEMBERS, names);
     };
     const others = MEMBERS.filter((_, i) => i !== index).map(x => x.label);
     const renderSuggest = () => {
