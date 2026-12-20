@@ -3,8 +3,8 @@
   "short_name": "わけっこ",
   "description": "レシートを撮るだけで割り勘金額を自動計算。ママ友・夫婦・友人グループの食事に。",
   "lang": "ja",
-  "id": "/",
-  "start_url": "/",
+  "id": "./",
+  "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#FFF8F4",
@@ -28,5 +28,6 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "scope": "./"
 }
