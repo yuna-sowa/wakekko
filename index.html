@@ -755,16 +755,17 @@
 
 
     /* ========== スタート画面 ========== */
+    /* ホームは見えている範囲に固定する（iOS Safari の 100vh はツールバー分だけ縦長になりスクロールしてしまう） */
     #screen-start {
-      height: 100vh;
-      height: 100dvh;
+      position: fixed;
+      inset: 0;
+      overscroll-behavior: none;
       background: #FBF6F0;
       color: #2B211B;
       display: flex;
       flex-direction: column;
       align-items: center;
       padding: calc(16px + env(safe-area-inset-top)) 16px calc(132px + env(safe-area-inset-bottom));
-      position: relative;
       overflow: hidden;
     }
     #screen-start > .home-header,
@@ -1084,27 +1085,25 @@
     @media (prefers-reduced-transparency: reduce) {
       .home-icon-btn, .home-card, .home-cta-bar { background: #FFFFFF; -webkit-backdrop-filter: none; backdrop-filter: none; }
     }
-    /* ホームはスクロールさせない。収まらないときは fitHome() が data-fit を1段ずつ上げて、
-       飾り（レシートの絵→キャッチコピー）から順に縮め、最後にアバターや余白を詰める */
-    #screen-start[data-fit] .home-receipt { padding: 12px 18px; margin-top: 12px; }
-    #screen-start[data-fit] .home-receipt-row:nth-of-type(3) { display: none; }
-    #screen-start[data-fit] .home-tagline { margin: 24px 0 22px; }
-    #screen-start[data-fit="2"] .home-receipt, #screen-start[data-fit="3"] .home-receipt,
-    #screen-start[data-fit="4"] .home-receipt, #screen-start[data-fit="5"] .home-receipt,
-    #screen-start[data-fit="6"] .home-receipt { display: none; }
-    #screen-start[data-fit="2"] .home-tagline { margin: 28px 0 24px; }
-    #screen-start[data-fit="3"] .home-tagline { margin: 14px 0 14px; font-size: 17px; }
-    #screen-start[data-fit="4"] .home-tagline, #screen-start[data-fit="5"] .home-tagline,
-    #screen-start[data-fit="6"] .home-tagline { display: none; }
-    #screen-start[data-fit="4"] .home-card, #screen-start[data-fit="5"] .home-card,
-    #screen-start[data-fit="6"] .home-card { margin-top: 14px; }
-    #screen-start[data-fit="5"] .home-avatars, #screen-start[data-fit="6"] .home-avatars { row-gap: 8px; padding-top: 8px; }
-    #screen-start[data-fit="5"] .home-avatar-wrap, #screen-start[data-fit="5"] .home-avatar,
-    #screen-start[data-fit="6"] .home-avatar-wrap, #screen-start[data-fit="6"] .home-avatar { width: 44px; height: 44px; font-size: 17px; }
-    #screen-start[data-fit="5"] .home-avatar-item, #screen-start[data-fit="6"] .home-avatar-item { gap: 3px; }
-    #screen-start[data-fit="6"] .home-hint { display: none; }
-    #screen-start[data-fit="6"] .home-card { padding: 12px 16px; }
-    #screen-start[data-fit="6"] .home-cta-note { display: none; }
+    /* ホームはスクロールさせない。収まらないときは fitHome() が fit-1, fit-2… を順に足して詰める。
+       レシートの絵はできるだけ残し、消すのは最後の手前にする */
+    #screen-start.fit-1 .home-receipt { padding: 12px 18px; margin-top: 12px; }
+    #screen-start.fit-1 .home-receipt-row:nth-of-type(3) { display: none; }
+    #screen-start.fit-1 .home-tagline { margin: 22px 0 20px; }
+    #screen-start.fit-2 .home-tagline { margin: 14px 0 14px; font-size: 17px; }
+    #screen-start.fit-3 .home-avatars { row-gap: 8px; padding-top: 8px; }
+    #screen-start.fit-3 .home-avatar-wrap, #screen-start.fit-3 .home-avatar { width: 44px; height: 44px; font-size: 17px; }
+    #screen-start.fit-3 .home-avatar-item { gap: 3px; }
+    #screen-start.fit-3 .home-hint { display: none; }
+    #screen-start.fit-3 .home-card { padding: 12px 16px; }
+    #screen-start.fit-4 .home-tagline { display: none; }
+    #screen-start.fit-4 .home-card { margin-top: 16px; }
+    #screen-start.fit-5 .home-receipt { margin-top: 4px; padding: 8px 16px; }
+    #screen-start.fit-5 .home-receipt-row { display: none; }
+    #screen-start.fit-5 .home-receipt-head { padding-bottom: 4px; margin-bottom: 0; }
+    #screen-start.fit-5 .home-receipt-total { margin-top: 4px; padding-top: 4px; border-top: none; }
+    #screen-start.fit-6 .home-cta-note { display: none; }
+    #screen-start.fit-7 .home-receipt { display: none; }
     #screen-main { display: none; }
     #btnUndo {
       position: fixed;
@@ -4586,21 +4585,23 @@ ${text}`;
   $('btnRemoveMember').addEventListener('click', () => removeMemberSlot(memberCount - 1));
 
   // ホームをスクロールなしで収める：カードの下端が下のボタン帯に重ならない段階まで詰める
-  const HOME_FIT_MAX = 6;
+  const HOME_FIT_MAX = 7;
   function fitHome() {
     const screen = $('screen-start');
     if (!screen || screen.offsetHeight === 0) return;
     const card = screen.querySelector('.home-card');
     const bar = screen.querySelector('.home-cta-bar');
-    let level = 0;
-    for (; level <= HOME_FIT_MAX; level++) {
-      if (level === 0) screen.removeAttribute('data-fit');
-      else screen.setAttribute('data-fit', level);
-      if (card.getBoundingClientRect().bottom + 8 <= bar.getBoundingClientRect().top) break;
+    for (let i = 1; i <= HOME_FIT_MAX; i++) screen.classList.remove('fit-' + i);
+    for (let level = 1; card.getBoundingClientRect().bottom + 8 > bar.getBoundingClientRect().top && level <= HOME_FIT_MAX; level++) {
+      screen.classList.add('fit-' + level);
     }
   }
   window.addEventListener('resize', fitHome);
   if (window.ResizeObserver) new ResizeObserver(fitHome).observe($('screen-start'));
+  // iOS はスクロールする中身がなくても引っぱると画面ごと動くので、ホームでは指での移動を止める（シートの中は除く）
+  $('screen-start').addEventListener('touchmove', e => {
+    if (!e.target.closest('#historyMemberPicker, #memberEditSheet')) e.preventDefault();
+  }, { passive: false });
 
   function renderHomeRecents() {
     const combos = historyMemberCombos();
