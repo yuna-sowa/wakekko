@@ -1291,6 +1291,26 @@
       border-radius: 3px;
       background: #E2D6CC;
     }
+    /* 一覧のシートは、見出しと「閉じる」を固定して真ん中の一覧だけスクロールさせる */
+    .picker-sheet.picker-sheet--list {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      max-height: 75vh;
+      max-height: 75dvh;
+      padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    }
+    .picker-sheet--list .picker-title { flex-shrink: 0; }
+    .picker-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      margin: 0 -16px;
+      padding: 0 16px;
+    }
+    .picker-sheet--list .picker-close { flex-shrink: 0; margin-top: 4px; }
     .picker-title {
       font-size: 17px;
       font-weight: 700;
@@ -4695,8 +4715,9 @@ ${text}`;
     if (combos.length === 0) return;
     const picker = $('historyMemberPicker');
     picker.innerHTML =
-      '<div class="picker-sheet" role="dialog" aria-label="履歴のメンバーから選ぶ">' +
+      '<div class="picker-sheet picker-sheet--list" role="dialog" aria-label="履歴のメンバーから選ぶ">' +
       '<div class="picker-title">履歴のメンバーから選ぶ</div>' +
+      '<div class="picker-scroll">' +
       combos.map((members, i) =>
         '<button class="picker-item" data-combo="' + i + '">' +
           '<span class="picker-stack" aria-hidden="true">' +
@@ -4706,6 +4727,7 @@ ${text}`;
           '<span class="picker-count">' + members.length + '人</span>' +
         '</button>'
       ).join('') +
+      '</div>' +
       '<button class="picker-close" id="btnClosePicker">閉じる</button>' +
       '</div>';
     picker.style.display = 'flex';
