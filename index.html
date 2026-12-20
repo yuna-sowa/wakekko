@@ -2264,6 +2264,23 @@
       line-height: 1.4;
       color: #5A4030;
     }
+    .ocr-header-store[hidden], .ocr-header-store-text[hidden] { display: none; }
+    .ocr-header-store-text {
+      display: block;
+      max-width: 100%;
+      margin-top: 2px;
+      padding: 4px 0;
+      border: none;
+      background: none;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.4;
+      color: #5A4030;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .ocr-header-store-text .edit-icon { font-size: 13px; color: #C9A892; margin-left: 5px; }
     .ocr-header-store:placeholder-shown { border-color: #E8C9B4; background: #FFF8F3; }
     .ocr-header-store::placeholder { color: #C9A892; font-weight: 600; }
     .ocr-header-store:focus { outline: none; border-style: solid; border-color: #C9673A; background: #FFFFFF; }
@@ -3204,6 +3221,7 @@
         // 店名は読み取れなくても空欄のまま手で入れられるようにする（履歴・共有に使われる）
         const headerRow = `<div class="ocr-header">`
             + `<div class="ocr-header-store-wrap"><div class="ocr-header-store-label">店名</div>`
+            + `<button class="ocr-header-store-text editable-field" id="ocrStoreText" type="button" aria-label="店名を直す"></button>`
             + `<input class="ocr-header-store" id="ocrStoreName" type="text" maxlength="40" enterkeyhint="done" autocomplete="off" placeholder="店名を入力" aria-label="店名" value="${esc(currentParsedResult.storeName || '')}"></div>`
             + (currentParsedResult.totalAmount
               ? `<div class="ocr-header-total"><div class="ocr-header-total-label">合計</div><div class="ocr-header-total-amount">¥${currentParsedResult.totalAmount.toLocaleString()}</div></div>`
@@ -3220,8 +3238,25 @@
               + `</div>`;
           })
           .join('');
+        // 店名が入っていれば「店名 ✎」の文字で見せ（割り勘画面の品目名と同じ）、タップで入力欄に切り替える。
+        // 空のときは最初から入力欄を出す
         const storeInput = $('ocrStoreName');
+        const storeText  = $('ocrStoreText');
+        const showStore = () => {
+          const v = storeInput.value.trim();
+          storeText.innerHTML = esc(v) + '<span class="edit-icon">✎</span>';
+          storeText.hidden  = !v;
+          storeInput.hidden = !!v;
+        };
+        showStore();
+        storeText.addEventListener('click', () => {
+          storeText.hidden = true;
+          storeInput.hidden = false;
+          storeInput.focus();
+          storeInput.select();
+        });
         storeInput.addEventListener('input', () => { currentParsedResult.storeName = storeInput.value.trim(); });
+        storeInput.addEventListener('blur', showStore);
         storeInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) storeInput.blur(); });
         btnGoMain.textContent   = '割り勘リストに追加して進む';
         btnGoMain.style.display = 'block';
