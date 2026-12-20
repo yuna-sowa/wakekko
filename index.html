@@ -1045,6 +1045,37 @@
       transition: transform 100ms ease-out;
     }
     .home-cta:active { transform: scale(0.97); }
+    .home-update {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 440px;
+      margin: 0 auto 10px;
+      padding: 4px 4px 4px 14px;
+      border-radius: 999px;
+      background: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(120,60,30,0.10);
+      font-size: 13px;
+      font-weight: 600;
+      color: #5A3E30;
+    }
+    .home-update[hidden] { display: none; }
+    .home-update-btn {
+      min-height: 36px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: #F6E7DC;
+      color: #B0552B;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .home-update-btn::after { content: ''; position: absolute; inset: 0; }
+    .home-update { position: relative; }
+    .home-update-btn:active { opacity: 0.5; }
     .home-cta-note { margin: 8px 0 0; text-align: center; font-size: 12px; line-height: 17px; color: #7A6353; }
 
     .member-edit-input {
@@ -2276,6 +2307,10 @@
   <div class="paid-toast" id="paidToast">有料版で利用できます</div>
 
   <div class="home-cta-bar">
+    <div class="home-update" id="homeUpdate" hidden>
+      <span>新しいバージョンがあります</span>
+      <button class="home-update-btn" id="btnAppUpdate">更新する</button>
+    </div>
     <button class="home-cta" id="btnGoUpload">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>
       <span>レシートを読み込む</span>
@@ -5312,6 +5347,46 @@ ${text}`;
     navigator.serviceWorker.register('service-worker.js')
       .then(() => console.log('Service Worker registered'));
   }
+
+  // 新しい版が公開されたら、ホーム画面にいるときだけ「更新する」を出す。
+  // アプリを開きっぱなしにしていると古い画面のまま残るため、画面に戻ってきたときにサーバーの index.html の
+  // ETag（なければ Last-Modified）を、起動時のものと比べる。入力途中で消えないよう、ホーム以外では出さない。
+  (() => {
+    const CHECK_INTERVAL = 5 * 60 * 1000;
+    let baseline = null;
+    let lastCheck = 0;
+    let available = false;
+    async function serverVersion() {
+      const res = await fetch('./', { method: 'HEAD', cache: 'no-store' });
+      if (!res.ok) return null;
+      return res.headers.get('ETag') || res.headers.get('Last-Modified');
+    }
+    function syncNotice() {
+      const onHome = document.getElementById('screen-start').style.display !== 'none';
+      const el = document.getElementById('homeUpdate');
+      const show = available && onHome;
+      if (el.hidden === !show) return;
+      el.hidden = !show;
+      if (typeof fitHome === 'function') fitHome();
+    }
+    async function check() {
+      if (document.visibilityState !== 'visible' || available) return;
+      if (Date.now() - lastCheck < CHECK_INTERVAL) return;
+      lastCheck = Date.now();
+      try {
+        const v = await serverVersion();
+        if (!v) return;
+        if (baseline === null) { baseline = v; return; }
+        if (v !== baseline) { available = true; syncNotice(); }
+      } catch (e) { /* 圏外などは次の機会に */ }
+    }
+    document.getElementById('btnAppUpdate').addEventListener('click', () => location.reload());
+    document.addEventListener('visibilitychange', check);
+    setInterval(check, CHECK_INTERVAL);
+    // ホームに戻ったときに出す／ホームを離れたら隠す
+    new MutationObserver(syncNotice).observe(document.getElementById('screen-start'), { attributes: true, attributeFilter: ['style'] });
+    if (location.protocol.startsWith('http')) check();
+  })();
 </script>
 </body>
 </html>
