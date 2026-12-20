@@ -1091,6 +1091,10 @@
        レシートの絵はできるだけ残し、消すのは最後の手前にする */
     #screen-start.fit-1 .home-receipt { padding: 12px 18px; margin-top: 12px; }
     #screen-start.fit-1 .home-receipt-row:nth-of-type(3) { display: none; }
+    /* 行を1つ隠したときは合計も残った行の合計に合わせる（1,200 + 980） */
+    .home-receipt-sum-short { display: none; }
+    #screen-start.fit-1 .home-receipt-sum-full { display: none; }
+    #screen-start.fit-1 .home-receipt-sum-short { display: inline; }
     #screen-start.fit-1 .home-tagline { margin: 22px 0 20px; }
     #screen-start.fit-2 .home-tagline { margin: 14px 0 14px; font-size: 17px; }
     #screen-start.fit-3 .home-avatars { row-gap: 8px; padding-top: 8px; }
@@ -2241,7 +2245,7 @@
     <div class="home-receipt-row"><span>ピザ マルゲリータ</span><b>¥1,200</b></div>
     <div class="home-receipt-row"><span>生ビール ×3</span><b>¥1,500</b></div>
     <div class="home-receipt-row"><span>カルボナーラ</span><b>¥980</b></div>
-    <div class="home-receipt-total"><span>合計</span><span>¥3,680</span></div>
+    <div class="home-receipt-total"><span>合計</span><span class="home-receipt-sum-full">¥3,680</span><span class="home-receipt-sum-short">¥2,180</span></div>
   </div>
 
   <p class="home-tagline">レシートを読み込んで<br>かんたん割り勘</p>
@@ -4473,8 +4477,9 @@ ${text}`;
 
   // 有料版の案内トースト
   let paidToastTimer = null;
-  function showPaidToast() {
+  function showPaidToast(message = '有料版で利用できます') {
     clearTimeout(paidToastTimer);
+    $('paidToast').textContent = message;
     $('paidToast').classList.add('show');
     paidToastTimer = setTimeout(() => $('paidToast').classList.remove('show'), 2200);
   }
@@ -4543,6 +4548,7 @@ ${text}`;
     return people;
   }
   function addMemberSlot(label) {
+    if (memberCount >= PAID_MAX) { showPaidToast(`割り勘できるのは${PAID_MAX}人までです`); return; }
     if (memberCount >= maxMembers()) { showPaidToast(); return; }
     setMemberSlots(currentCustomNames().concat([label || null]));
   }
