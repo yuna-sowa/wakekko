@@ -721,29 +721,26 @@
       color: var(--color-ink);
     }
 
+    /* 全員の合計を常に見せる：4列に並べ、5〜8人は2行に（ホームのメンバーと同じ4人ずつ） */
     :where(#screen-main) .main-tally {
       max-width: 540px;
       margin: 0 auto;
-      display: flex;
-      gap: 8px;
+      display: grid;
+      grid-template-columns: repeat(var(--tally-cols, 4), minmax(0, 1fr));
+      gap: 4px;
       padding: 0 16px 12px;
-      overflow-x: auto;
-      scrollbar-width: none;
     }
-    :where(#screen-main) .main-tally::-webkit-scrollbar { display: none; }
     :where(#screen-main) .main-tally[hidden] { display: none; }
     :where(#screen-main) .tally-chip {
-      flex: 1 0 auto;
-      min-width: 72px;
+      min-width: 0;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 1px;
-      padding: 8px 12px;
-      border-radius: var(--radius-control);
+      padding: 4px 4px;
+      border-radius: 12px;
     }
     :where(#screen-main) .tally-name {
-      max-width: 6em;
+      max-width: 100%;
       font-size: 12px;
       line-height: 16px;
       font-weight: 700;
@@ -4988,6 +4985,7 @@ ${text}`;
     $('mainTally').innerHTML = MEMBERS.map(m =>
       `<div class="tally-chip ${m.box}"><span class="tally-name">${esc(m.label)}</span><span class="tally-yen">¥${totals[m.key].toLocaleString()}</span></div>`
     ).join('');
+    $('mainTally').style.setProperty('--tally-cols', Math.min(MEMBERS.length, 4));
     $('mainTally').hidden  = false;
     $('mainCtaBar').hidden = false;
 
