@@ -2695,6 +2695,17 @@
       line-height: 1.6;
     }
     .warn-amount { color: #C0392B; font-weight: 900; }
+    /* 合計は合っているときの、弱めの注意（警告の黄色ではなく、ホームの淡い色） */
+    .ocr-note {
+      background: var(--color-accent-wash);
+      border: 1px solid var(--color-rule);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--color-ink-2);
+      line-height: 1.6;
+    }
     .ocr-parsed-item span:last-child {
       font-weight: 700;
       color: #C9673A;
@@ -3617,6 +3628,12 @@
           warningRow = currentParsedResult.subtotal
             ? `<div class="ocr-warning">⚠ 小計が一致しませんでした（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート小計 <span class="warn-amount">¥${currentParsedResult.subtotal.toLocaleString()}</span>）。<br>割引の反映漏れや読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。<br>次の画面で手動で追加・修正することもできます。</div>`
             : `<div class="ocr-warning">⚠ 合計と大きくずれています（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート合計 <span class="warn-amount">¥${(currentParsedResult.totalAmount || 0).toLocaleString()}</span>）。<br>読み取りミスがないか確認してください。写真がぼやけていないか、レシート全体が写っているか確認して、撮り直して再解析すると直る場合があります。<br>次の画面で手動で追加・修正することもできます。</div>`;
+        } else if (currentParsedResult.totalMismatch && currentParsedResult.totalOk) {
+          // 合計は合っている：何が合わなかったかを書き分けて、弱めの注意にする
+          const fmt = (m, v) => m.unit === 'count' ? `${v.toLocaleString()}点` : `¥${v.toLocaleString()}`;
+          const lines = (currentParsedResult.checkMismatches || [])
+            .map(m => `${m.label}が一致しませんでした（計算 ${fmt(m, m.got)}／レシート ${fmt(m, m.want)}）`);
+          warningRow = `<div class="ocr-note">合計は合っています。ただし、${lines.join('。')}。<br>数量や税区分の読み取りがずれているかもしれないので、念のため品目を確認してください。</div>`;
         } else if (currentParsedResult.totalMismatch) {
           warningRow = currentParsedResult.totalAmount
             ? `<div class="ocr-warning">⚠ 合計が一致しませんでした（計算 <span class="warn-amount">¥${(currentParsedResult.computedTotal || 0).toLocaleString()}</span>／レシート <span class="warn-amount">¥${currentParsedResult.totalAmount.toLocaleString()}</span>）</div>`
@@ -4043,12 +4060,20 @@
     const sumT = items.filter(it => it.tax === 'T').reduce((a, it) => a + it.price, 0);
     const qty = items.reduce((a, it) => a + it.quantity, 0);
     const checks = [];
-    if (meta.totalAmount > 0) checks.push(sum === meta.totalAmount);
-    if (meta.tax8Amount > 0) checks.push(sumE === meta.tax8Amount);
-    if (meta.tax10Amount > 0) checks.push(sumT === meta.tax10Amount);
-    if (meta.itemCount > 0) checks.push(qty === meta.itemCount);
+    // 合わなかった項目を、画面で「何が合わなかったか」を書き分けられるよう残す
+    const mismatches = [];
+    const check = (want, got, label, unit) => {
+      if (!(want > 0)) return;
+      checks.push(got === want);
+      if (got !== want) mismatches.push({ label, unit, got, want });
+    };
+    check(meta.totalAmount, sum,  '合計',          'yen');
+    check(meta.tax8Amount,  sumE, '8%対象の金額',  'yen');
+    check(meta.tax10Amount, sumT, '10%対象の金額', 'yen');
+    check(meta.itemCount,   qty,  'お買上げ点数',  'count');
     const unverifiable = !(meta.totalAmount > 0);
-    return { ok: checks.length > 0 && checks.every(Boolean), unverifiable, sum, sumE, sumT, qty };
+    const totalOk = meta.totalAmount > 0 && sum === meta.totalAmount;
+    return { ok: checks.length > 0 && checks.every(Boolean), unverifiable, totalOk, mismatches, sum, sumE, sumT, qty };
   }
 
   // ── コストコ専用：複数枚写真のつなぎ目の重複排除 ─────────────
@@ -4284,6 +4309,9 @@ ${text}`;
       totalMismatch: !validation.ok,
       // レシートの合計自体が転記できず照合できなかった場合も、黙って通さず知らせる
       totalUnverifiable: validation.unverifiable,
+      // 合計は合っていて、税区分や点数だけが合わないとき（割り勘の金額自体は正しい）
+      totalOk: validation.totalOk,
+      checkMismatches: validation.mismatches,
       computedTotal: validation.sum,
     };
   }
