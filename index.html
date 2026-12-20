@@ -3216,12 +3216,28 @@
       }
     } catch (err) {
       ocrText.style.display = 'block';
-      ocrText.textContent = `エラー: ${err.message ?? 'OCR処理に失敗しました。もう一度お試しください。'}`;
+      ocrText.textContent = isNetworkError(err)
+        ? OFFLINE_OCR_MESSAGE
+        : `エラー: ${err.message ?? 'OCR処理に失敗しました。もう一度お試しください。'}`;
       ocrResult.style.display = 'block';
+      if (isNetworkError(err)) {
+        btnGoMain.textContent   = '手動で入力する →';
+        btnGoMain.style.display = 'block';
+        btnGoMain.onclick       = () => showScreen('screen-main');
+      }
     } finally {
       btnAnalyze.disabled    = false;
       btnAnalyze.textContent = '再解析する';
     }
+  }
+
+  // 圏外などで通信そのものができなかったときの案内（英語の「Failed to fetch」をそのまま見せない）
+  const OFFLINE_OCR_MESSAGE = '電波がないため読み取れません。電波のある場所でもう一度お試しいただくか、品目を手で入力してください。';
+  // fetch が通信できずに失敗したとき、ブラウザごとに文言の違う TypeError になる
+  // （Chrome: Failed to fetch／Safari: Load failed／Firefox: NetworkError …）
+  function isNetworkError(err) {
+    if (navigator.onLine === false) return true;
+    return err instanceof TypeError && /failed to fetch|load failed|networkerror|network request failed/i.test(err.message || '');
   }
 
   /**
