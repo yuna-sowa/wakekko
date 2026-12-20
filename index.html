@@ -12,7 +12,43 @@
   <link rel="apple-touch-icon" href="assets/icon-192.png">
   <meta name="theme-color" content="#F4A987">
   <style>
+    /* Hallmark · shape: app screen · genre: playful · theme: brand · redesign: full · screens: split (#screen-main); others follow one PR each
+     * paper: #FBF6F0 · accent: #B0552B · display: Zen Maru Gothic · body: Zen Maru Gothic
+     * nav: kept (back + title bar, from home's header) · signature: the running tally pinned under the bar · states: empty, full, editing, quantity mode, warning
+     * axes: warm paper/rounded gothic/rust · posture: app · contrast: pass · v2.0.0 */
+    /* Hallmark · pre-emit critique: P4 H5 E4 S4 R4 V3 · weakest: V, the screen borrows home's chrome by design (one app, one system); variety comes from the tally strip, which no other screen has */
+    /* Hallmark · note 29 (dismissed) · the translucent top and bottom bars are the home screen's own material (its CTA bar); the brand keeps it */
+    /* Hallmark · answered F4 · one filled primary on the screen (結果を共有する); 追加する is the add form's own submit, the rest are outline/quiet */
+    /* Hallmark · note 48 (open, Floor) · colour and font literals outside #screen-main remain; each screen moves onto the tokens in its own redesign PR */
+
+    /* ── ブランドの値（ホーム画面から取り出したもの）。新しく書くスタイルはここを通す ── */
+    :root {
+      --font-body: 'Zen Maru Gothic', 'Hiragino Kaku Gothic ProN', sans-serif;
+      --color-paper: #FBF6F0; --color-paper-2: #F6EDE4; --color-surface: #FFFDFB;
+      --color-ink: #2B211B; --color-ink-2: #5A3E30; --color-muted: #7A6353; --color-faint: #A08C7E;
+      --color-rule: #EADCD2; --color-rule-strong: #D9B9A6;
+      --color-accent: #B0552B; --color-accent-press: #96461F; --color-accent-soft: #F6E7DC; --color-accent-wash: #FBEFE6;
+      --color-on-accent: #FFFDFB; --color-focus: #B0552B;
+      --color-success: #2F7A4E; --color-warn-bg: #FFF3E8; --color-warn-rule: #F2C9A6; --color-warn-ink: #8F4512;
+      --color-bar: rgba(251,246,240,0.82); --color-bar-edge: rgba(255,255,255,0.9);
+      --shadow-card: 0 6px 20px rgba(140,70,30,0.08); --shadow-cta: 0 8px 22px rgba(176,85,43,0.30);
+      --radius-card: 22px; --radius-control: 14px; --radius-pill: 999px;
+      --dur-micro: 100ms; --dur-short: 180ms; --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --m-me: #FF8FA8; --m-me-soft: #FFF0F3; --m-me-ink: #C2335A;
+      --m-a: #5ED2B4;  --m-a-soft: #EAFAF5;  --m-a-ink: #1D7A63;
+      --m-b: #FF7676;  --m-b-soft: #FFEEEC;  --m-b-ink: #BE2A2A;
+      --m-c: #FFC960;  --m-c-soft: #FFF6E3;  --m-c-ink: #94650A;
+      --m-d: #6CC4FF;  --m-d-soft: #EBF6FF;  --m-d-ink: #1E6AA2;
+      --m-e: #9BDC72;  --m-e-soft: #F0FAE8;  --m-e-ink: #3C7A1C;
+      --m-f: #FFA27A;  --m-f-soft: #FFF1EB;  --m-f-ink: #B04A24;
+      --m-g: #F59BE0;  --m-g-soft: #FEEEF9;  --m-g-ink: #A23388;
+    }
     * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { overflow-x: clip; }
+    :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    }
 
     body {
       font-family: 'Zen Maru Gothic', 'Hiragino Kaku Gothic ProN', sans-serif;
@@ -20,34 +56,6 @@
       color: #333333;
       min-height: 100vh;
       line-height: 1.75;
-    }
-
-    /* ========== ヘッダー / ロゴ ========== */
-    .header {
-      background: #fff;
-      text-align: center;
-      padding: 40px 16px 36px;
-      border-bottom: 2px solid #E8D8CC;
-      position: relative;
-    }
-    .header .btn-back {
-      position: absolute;
-      left: 16px;
-      top: 18px;
-    }
-    .logo {
-      font-size: 30px;
-      font-weight: 700;
-      color: #C9673A;
-      letter-spacing: 4px;
-      text-shadow: 0 2px 10px rgba(201,103,58,0.18);
-    }
-    .logo-sub {
-      font-size: 12px;
-      font-weight: 500;
-      color: #7A6353;
-      margin-top: 6px;
-      letter-spacing: 2px;
     }
 
     /* ========== レイアウト ========== */
@@ -217,7 +225,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
       flex-shrink: 0;
     }
     .btn-del:hover {
@@ -242,7 +250,7 @@
       font-weight: 500;
       color: #bbb;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
       user-select: none;
     }
     /* 自分: ピンク */
@@ -417,7 +425,7 @@
       cursor: pointer;
       letter-spacing: 1px;
       margin-bottom: 8px;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
       font-family: inherit;
       text-align: center;
     }
@@ -436,7 +444,7 @@
       cursor: pointer;
       letter-spacing: 1px;
       margin-bottom: 14px;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
       font-family: inherit;
       text-align: center;
     }
@@ -632,7 +640,7 @@
       font-family: inherit;
       cursor: pointer;
       letter-spacing: 1px;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
     }
     .btn-clear:hover {
       background: #FAF0E6;
@@ -647,12 +655,8 @@
       }
       .total-box { min-width: 0; padding: 14px 2px; }
       .form-grid { gap: 8px; }
-      .header { padding: 32px 16px 28px; }
-      .logo { font-size: 26px; letter-spacing: 3px; }
     }
     @media (max-width: 400px) {
-      .logo { font-size: 22px; letter-spacing: 2px; }
-      .logo-sub { font-size: 11px; }
       .totals-grid { gap: 8px; }
       .total-box { min-width: 0; padding: 12px 2px; }
       .form-grid { flex-wrap: wrap; }
@@ -660,6 +664,399 @@
       .form-grid input[type="number"] { flex: 1 1 100%; width: auto; }
       .detail-table { font-size: 12px; }
       .detail-table .val { font-size: 13px; }
+    }
+
+    /* ========== 割り勘画面（ホーム画面のデザインに合わせたもの） ==========
+       :where(#screen-main) で包み、ほかの画面と共有しているクラス（.pill / .total-box など）には効かせない。
+       :where は詳細度を足さないので、メンバー色の選択中スタイル（.pill input:checked + label.cl-*）はそのまま勝つ */
+    #screen-main {
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-body);
+    }
+
+    /* 上の帯：戻る・画面名 ＋ ひとりずつの合計。中身が下を流れる半透明の素材 */
+    :where(#screen-main) .main-top {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--color-bar);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 0.5px solid var(--color-bar-edge);
+      padding-top: env(safe-area-inset-top);
+    }
+    :where(#screen-main) .main-bar {
+      max-width: 540px;
+      margin: 0 auto;
+      height: 56px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    :where(#screen-main) .main-back {
+      width: 44px; height: 44px;
+      margin-left: -8px;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--color-ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .main-back:hover { background: var(--color-accent-wash); }
+    :where(#screen-main) .main-back:active { background: var(--color-accent-soft); }
+    :where(#screen-main) .main-title {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: var(--color-ink);
+    }
+
+    /* 全員の合計を常に見せる：4列に並べ、5〜8人は2行に（ホームのメンバーと同じ4人ずつ） */
+    :where(#screen-main) .main-tally {
+      max-width: 540px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(var(--tally-cols, 4), minmax(0, 1fr));
+      gap: 4px;
+      padding: 0 16px 12px;
+    }
+    :where(#screen-main) .main-tally[hidden] { display: none; }
+    :where(#screen-main) .tally-chip {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 4px 4px;
+      border-radius: 12px;
+    }
+    :where(#screen-main) .tally-name {
+      max-width: 100%;
+      font-size: 12px;
+      line-height: 16px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    :where(#screen-main) .tally-yen {
+      font-size: 16px;
+      line-height: 20px;
+      font-weight: 700;
+      color: var(--color-ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    :where(#screen-main) .tally-chip.me { background: var(--m-me-soft); } :where(#screen-main) .tally-chip.me .tally-name { color: var(--m-me-ink); }
+    :where(#screen-main) .tally-chip.a  { background: var(--m-a-soft); }  :where(#screen-main) .tally-chip.a  .tally-name { color: var(--m-a-ink); }
+    :where(#screen-main) .tally-chip.b  { background: var(--m-b-soft); }  :where(#screen-main) .tally-chip.b  .tally-name { color: var(--m-b-ink); }
+    :where(#screen-main) .tally-chip.c  { background: var(--m-c-soft); }  :where(#screen-main) .tally-chip.c  .tally-name { color: var(--m-c-ink); }
+    :where(#screen-main) .tally-chip.d  { background: var(--m-d-soft); }  :where(#screen-main) .tally-chip.d  .tally-name { color: var(--m-d-ink); }
+    :where(#screen-main) .tally-chip.e  { background: var(--m-e-soft); }  :where(#screen-main) .tally-chip.e  .tally-name { color: var(--m-e-ink); }
+    :where(#screen-main) .tally-chip.f  { background: var(--m-f-soft); }  :where(#screen-main) .tally-chip.f  .tally-name { color: var(--m-f-ink); }
+    :where(#screen-main) .tally-chip.g  { background: var(--m-g-soft); }  :where(#screen-main) .tally-chip.g  .tally-name { color: var(--m-g-ink); }
+
+    /* 中身 */
+    :where(#screen-main) .layout {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 16px 16px calc(112px + env(safe-area-inset-bottom));
+    }
+    :where(#screen-main) .card {
+      background: var(--color-surface);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+    }
+    :where(#screen-main) .card-title {
+      margin: 0 0 12px;
+      padding: 0;
+      border: none;
+      font-size: 17px;
+      line-height: 1.3;
+      font-weight: 700;
+      letter-spacing: 0;
+      color: var(--color-ink);
+    }
+
+    /* 品目カード */
+    :where(#screen-main) .item-card {
+      background: var(--color-surface);
+      border-radius: var(--radius-card);
+      padding: 16px 12px 16px 16px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+      cursor: default;
+      animation: none;
+    }
+    :where(#screen-main) .item-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    :where(#screen-main) .item-head { flex: 1; min-width: 0; padding-top: 4px; }
+    :where(#screen-main) .item-name {
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 700;
+      color: var(--color-ink);
+      word-break: normal;
+      overflow-wrap: anywhere;
+    }
+    :where(#screen-main) .item-note { font-size: 12px; color: var(--color-muted); margin-top: 2px; }
+    :where(#screen-main) .item-price { flex-shrink: 0; padding-top: 4px; text-align: right; }
+    :where(#screen-main) .item-price-badge {
+      display: inline-block;
+      margin: 0;
+      padding: 0;
+      background: none;
+      border-radius: 0;
+      font-size: 16px;
+      line-height: 1.4;
+      font-weight: 700;
+      color: var(--color-ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    /* 「¥1,650 ✎」の下に「(¥550×3)」。鉛筆は金額のすぐ横に置く */
+    :where(#screen-main) .item-price-badge { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; }
+    :where(#screen-main) .item-price-badge .edit-icon { order: 1; }
+    :where(#screen-main) .qty-unit-hint { order: 2; flex-basis: 100%; text-align: right; font-size: 12px; font-weight: 600; color: var(--color-muted); }
+    :where(#screen-main) .edit-icon { font-size: 12px; color: var(--color-faint); margin-left: 4px; }
+    :where(#screen-main) .editable-field:hover .edit-icon,
+    :where(#screen-main) .editable-field:active .edit-icon { color: var(--color-accent); }
+    :where(#screen-main) .edit-input {
+      font-size: 16px;
+      color: var(--color-ink);
+      border-color: var(--color-accent);
+      background: var(--color-accent-wash);
+      border-radius: 10px;
+      padding: 4px 8px;
+    }
+    :where(#screen-main) .edit-price-input { width: 110px; }
+    :where(#screen-main) .btn-del {
+      width: 40px; height: 40px;
+      margin: -4px -4px 0 0;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--color-faint);
+      position: relative;
+      transition: background-color var(--dur-micro) ease-out, color var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .btn-del::after { content: ''; position: absolute; inset: -2px; }
+    :where(#screen-main) .btn-del:hover { background: var(--color-accent-wash); color: var(--color-accent-press); border: none; }
+    :where(#screen-main) .btn-del:active { background: var(--color-accent-soft); color: var(--color-accent-press); }
+
+    /* だれの分か：メンバーのチップ */
+    :where(#screen-main) .checks { gap: 8px; }
+    /* チェックボックスは見えなくしても、キーボードで選べるよう display:none にはしない */
+    :where(#screen-main) .pill { position: relative; }
+    :where(#screen-main) .pill input { display: block; position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    :where(#screen-main) .pill label {
+      display: inline-flex;
+      align-items: center;
+      min-height: 40px;
+      padding: 0 16px;
+      border: 1.5px solid var(--color-rule);
+      border-radius: var(--radius-pill);
+      background: var(--color-surface);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--color-muted);
+      transition: background-color var(--dur-micro) ease-out, border-color var(--dur-micro) ease-out, color var(--dur-micro) ease-out, transform var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .pill label:active { transform: scale(0.96); }
+    :where(#screen-main) .pill input:focus-visible + label { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+    :where(#screen-main) .btn-all {
+      min-height: 40px;
+      margin-top: 8px;
+      padding: 0 16px;
+      border: 1.5px dashed var(--color-rule-strong);
+      border-radius: var(--radius-pill);
+      background: transparent;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--color-accent);
+      transition: background-color var(--dur-micro) ease-out, transform var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .btn-all:active { transform: scale(0.98); }
+    :where(#screen-main) .btn-all.active {
+      border-style: solid;
+      border-color: var(--color-accent);
+      background: var(--color-accent-soft);
+      color: var(--color-accent-press);
+    }
+    :where(#screen-main) .split-note { margin: 12px 4px 0; font-size: 13px; line-height: 1.5; color: var(--color-muted); }
+    :where(#screen-main) .split-note b { color: var(--color-accent); }
+
+    /* 個数を振り分ける */
+    :where(#screen-main) .qty-checks { gap: 8px; }
+    :where(#screen-main) .qty-label { font-size: 14px; padding: 8px 16px; min-width: 72px; color: var(--color-muted); border-color: var(--color-rule); }
+    :where(#screen-main) .qty-btn {
+      width: 40px; height: 40px;
+      border: 1.5px solid var(--color-rule);
+      background: var(--color-surface);
+      color: var(--color-accent);
+      font-size: 20px;
+      transition: background-color var(--dur-micro) ease-out, transform var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .qty-btn:hover { background: var(--color-accent-wash); }
+    :where(#screen-main) .qty-btn:active { transform: scale(0.94); background: var(--color-accent-soft); }
+    /* 押せないときは色と背景で示す（薄くするだけにしない） */
+    :where(#screen-main) .qty-btn:disabled { opacity: 1; color: var(--color-rule-strong); border-style: dashed; border-color: var(--color-rule); background: var(--color-paper); }
+    :where(#screen-main) .qty-num { font-size: 18px; color: var(--color-ink); min-width: 28px; font-variant-numeric: tabular-nums; }
+    :where(#screen-main) .qty-remaining { font-size: 13px; color: var(--color-accent); }
+    :where(#screen-main) .qty-remaining.complete { color: var(--color-success); }
+    :where(#screen-main) .qty-mode-btn {
+      min-height: 36px;
+      padding: 0 16px;
+      border: 1.5px dashed var(--color-rule-strong);
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--color-ink-2);
+    }
+    :where(#screen-main) .qty-mode-btn:hover { background: var(--color-accent-wash); }
+
+    /* 商品を追加（下にたたんで置く） */
+    :where(#screen-main) .add-card { padding: 4px 8px; }
+    :where(#screen-main) .add-form-title,
+    :where(#screen-main) .add-form-title.open {
+      width: 100%;
+      min-height: 52px;
+      margin: 0;
+      padding: 0 8px;
+      border: none;
+      background: none;
+      font-family: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--color-accent);
+      font-size: 16px;
+      cursor: pointer;
+    }
+    :where(#screen-main) .add-form-label { display: inline-flex; align-items: center; gap: 8px; }
+    :where(#screen-main) #addFormChevron { color: var(--color-faint); display: flex; transition: transform var(--dur-short) var(--ease-out); }
+    :where(#screen-main) .add-form-title.open #addFormChevron { transform: rotate(180deg); }
+    :where(#screen-main) #addFormBody { padding: 4px 8px 12px; }
+    :where(#screen-main) .form-grid { gap: 8px; margin-bottom: 12px; }
+    :where(#screen-main) .form-grid input {
+      height: 48px;
+      padding: 0 16px;
+      border: 1.5px solid var(--color-rule);
+      border-radius: var(--radius-control);
+      background: var(--color-surface);
+      font-size: 16px;
+      color: var(--color-ink);
+      box-shadow: none;
+    }
+    :where(#screen-main) .form-grid input::placeholder { color: var(--color-faint); }
+    :where(#screen-main) .form-grid input:focus { border-color: var(--color-accent); box-shadow: none; }
+    :where(#screen-main) .form-grid input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+    :where(#screen-main) .form-grid input[type="number"] { width: 116px; }
+    :where(#screen-main) .btn-add {
+      height: 48px;
+      padding: 0 16px;
+      border-radius: var(--radius-pill);
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      font-size: 16px;
+      letter-spacing: 0;
+      box-shadow: none;
+      transition: background-color var(--dur-micro) ease-out, transform var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .btn-add:hover { background: var(--color-accent-press); }
+    :where(#screen-main) .btn-add:active { transform: scale(0.98); }
+
+    :where(#screen-main) .empty-msg,
+    :where(#screen-main) .result-empty { color: var(--color-muted); font-size: 14px; padding: 32px 16px; }
+
+    /* 計算結果 */
+    :where(#screen-main) .result-title { margin-bottom: 12px; }
+    /* ひとりずつの合計は上の帯と表の「合計」行に出ているので、ここでは重ねて出さない */
+    :where(#screen-main) .totals-grid { display: none; }
+    :where(#screen-main) .total-box { border-radius: 16px; padding: 12px 4px; }
+    :where(#screen-main) .total-name { font-size: 13px; letter-spacing: 0; margin-bottom: 2px; }
+    :where(#screen-main) .total-yen { color: var(--color-ink); font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+    :where(#screen-main) .detail-table { font-size: 14px; }
+    :where(#screen-main) .detail-table thead th { font-size: 12px; color: var(--color-muted); border-bottom-color: var(--color-rule); }
+    :where(#screen-main) .detail-table th:first-child,
+    :where(#screen-main) .detail-table td:first-child { background: var(--color-surface); }
+    :where(#screen-main) .detail-table tbody td { border-bottom-color: var(--color-paper-2); font-variant-numeric: tabular-nums; }
+    :where(#screen-main) .detail-table tbody td:first-child { color: var(--color-ink-2); font-size: 13px; }
+    :where(#screen-main) .detail-table .val { color: var(--color-ink); font-size: 14px; }
+    :where(#screen-main) .detail-table .zero { color: var(--color-rule-strong); }
+    :where(#screen-main) .detail-table .adj-row td { border-top-color: var(--color-rule); }
+    :where(#screen-main) .detail-table .adj-row .cell-name,
+    :where(#screen-main) .detail-table .adj-row small,
+    :where(#screen-main) .detail-table .adj-val { color: var(--color-muted) !important; }
+    :where(#screen-main) .detail-table tbody tr:active { background: var(--color-accent-wash); }
+    :where(#screen-main) .detail-table tfoot td { border-top-color: var(--color-rule); color: var(--color-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+    :where(#screen-main) .detail-table tfoot td:first-child { color: var(--color-ink-2); }
+    :where(#screen-main) .split-warning {
+      background: var(--color-warn-bg);
+      border-color: var(--color-warn-rule);
+      color: var(--color-warn-ink);
+      font-size: 13px;
+    }
+
+    /* 下の帯：共有（ホームの「レシートを読み込む」と同じ素材と形） */
+    :where(#screen-main) .main-cta-bar {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 30;
+      padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+      background: var(--color-bar);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      backdrop-filter: blur(20px) saturate(180%);
+      border-top: 0.5px solid var(--color-bar-edge);
+    }
+    :where(#screen-main) .main-cta-bar[hidden] { display: none; }
+    :where(#screen-main) .main-cta {
+      display: block;
+      width: 100%;
+      max-width: 508px;
+      height: 52px;
+      margin: 0 auto;
+      border: none;
+      border-radius: 26px;
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      box-shadow: var(--shadow-cta);
+      cursor: pointer;
+      transition: background-color var(--dur-micro) ease-out, transform var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .main-cta:hover { background: var(--color-accent-press); }
+    :where(#screen-main) .main-cta:active { transform: scale(0.97); }
+    #screen-main #btnUndo { bottom: calc(92px + env(safe-area-inset-bottom)); }
+
+    @media (prefers-reduced-transparency: reduce) {
+      :where(#screen-main) .main-top, :where(#screen-main) .main-cta-bar { background: var(--color-paper); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      :where(#screen-main) .pill label:active, :where(#screen-main) .btn-all:active, :where(#screen-main) .qty-btn:active,
+      :where(#screen-main) .btn-add:active, :where(#screen-main) .main-cta:active { transform: none; }
+    }
+    @media (max-width: 360px) {
+      :where(#screen-main) .form-grid { flex-wrap: wrap; }
+      :where(#screen-main) .form-grid input[type="number"] { width: 100%; }
+      :where(#screen-main) .pill label { padding: 0 12px; }
     }
 
     /* ========== カメラ/ライブラリ画面 ========== */
@@ -711,7 +1108,7 @@
       cursor: pointer;
       background: transparent;
       color: rgba(255,255,255,0.65);
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
     }
     .camera-tab.active {
       background: #fff;
@@ -2155,7 +2552,7 @@
       color: #8A6858;
       letter-spacing: 1px;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: background-color 0.2s, border-color 0.2s, color 0.2s;
       box-shadow: 0 2px 8px rgba(180,130,100,0.06);
     }
     .btn-upload-opt:hover  { background: #FFF5EE; border-color: #C9673A; color: #C9673A; }
@@ -2704,46 +3101,56 @@
 <!-- ========== メイン画面 ========== -->
 <div id="screen-main">
 <button id="btnUndo" style="display:none">↩ 元に戻す</button>
-<div class="header">
-  <button class="btn-back" id="btnMainBack">← もどる</button>
-  <div class="logo">わけっこ</div>
-  <div class="logo-sub">みんなでかんたん割り勘</div>
+<!-- 上：戻る・画面名と、ひとりずつの合計（割り当てながら見えるよう固定） -->
+<div class="main-top">
+  <div class="main-bar">
+    <button class="main-back" id="btnMainBack" aria-label="ホームにもどる">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 class="main-title">割り勘</h1>
+  </div>
+  <div class="main-tally" id="mainTally" aria-label="ひとりずつの合計" hidden></div>
 </div>
 
 <div class="layout">
-  <!-- ===== 左カラム: 入力 ===== -->
+  <!-- ===== 品目 ===== -->
   <div class="col-left">
-    <div class="card">
-      <div class="card-title add-form-title" onclick="toggleAddForm()">
-        商品を追加
-        <span id="addFormChevron">▼</span>
-      </div>
-      <div id="addFormBody" style="display:none">
-        <div class="form-grid">
-          <input type="text" id="itemName" placeholder="商品名（例: ピザ）">
-          <input type="number" id="itemPrice" placeholder="¥ 金額" min="0">
-        </div>
-        <button class="btn-add" id="btnAdd">+ 追加する</button>
-      </div>
-    </div>
-
     <div id="itemList">
       <div class="empty-msg">商品を追加すると、ここに一覧が表示されます</div>
     </div>
 
-
+    <div class="card add-card">
+      <button class="card-title add-form-title" type="button" onclick="toggleAddForm()" aria-expanded="false" aria-controls="addFormBody">
+        <span class="add-form-label">
+          <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          商品を追加
+        </span>
+        <span id="addFormChevron" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+      </button>
+      <div id="addFormBody" style="display:none">
+        <div class="form-grid">
+          <input type="text" id="itemName" placeholder="商品名（例: ピザ）" aria-label="商品名">
+          <input type="number" id="itemPrice" placeholder="¥ 金額" min="0" inputmode="numeric" aria-label="金額">
+        </div>
+        <button class="btn-add" id="btnAdd">追加する</button>
+      </div>
+    </div>
   </div>
 
-  <!-- ===== 右カラム: 結果 ===== -->
+  <!-- ===== 結果（内訳の表） ===== -->
   <div class="col-right">
-    <div class="card" id="resultCard">
-      <div class="card-title">計算結果</div>
+    <section class="card" id="resultCard" aria-labelledby="resultTitle">
+      <h2 class="card-title result-title" id="resultTitle">計算結果</h2>
       <div id="resultContent">
         <div class="result-empty">商品を追加するとここに結果が表示されます</div>
       </div>
-      <button class="btn-share" id="btnShare">結果を共有する</button>
-    </div>
+    </section>
   </div>
+</div>
+
+<!-- 下：共有（ホームの「レシートを読み込む」と同じ帯） -->
+<div class="main-cta-bar" id="mainCtaBar" hidden>
+  <button class="main-cta" id="btnShare">結果を共有する</button>
 </div>
 
 <script>
@@ -4412,8 +4819,15 @@ ${text}`;
     if (items.length === 0) {
       $('itemList').innerHTML      = '<div class="empty-msg">商品を追加すると、ここに一覧が表示されます</div>';
       $('resultContent').innerHTML = '<div class="result-empty">商品を追加するとここに結果が表示されます</div>';
+      $('mainTally').hidden  = true;
+      $('mainCtaBar').hidden = true;
+      // 品目がないときは、空の結果カードは出さず、追加フォームを開いておく（ここでできることはそれだけなので）
+      $('resultCard').hidden = true;
+      const addTitle = document.querySelector('#screen-main .add-form-title');
+      if (!addTitle.classList.contains('open')) toggleAddForm({ focus: false });
       return;
     }
+    $('resultCard').hidden = false;
 
     $('itemList').innerHTML = items.map(item => {
       let controls, priceBadge;
@@ -4437,9 +4851,9 @@ ${text}`;
           return `<div class="qty-row">`
             + `<span class="qty-label ${m.cl}">${esc(m.label)}</span>`
             + `<div class="qty-ctrl">`
-            +   `<button class="qty-btn" onclick="setQty(${item.id},'${m.key}',${v - 1})" ${minusDis}>−</button>`
+            +   `<button class="qty-btn" onclick="setQty(${item.id},'${m.key}',${v - 1})" ${minusDis} aria-label="${esc(m.label)}の分を1つ減らす">−</button>`
             +   `<span class="qty-num">${v}</span>`
-            +   `<button class="qty-btn" onclick="setQty(${item.id},'${m.key}',${v + 1})" ${plusDis}>＋</button>`
+            +   `<button class="qty-btn" onclick="setQty(${item.id},'${m.key}',${v + 1})" ${plusDis} aria-label="${esc(m.label)}の分を1つ増やす">＋</button>`
             + `</div>`
             + `</div>`;
         }).join('');
@@ -4485,16 +4899,17 @@ ${text}`;
       // B2G1F等の理由注釈（任意フィールド。無い商品では何も出さない）
       const noteHtml = item.note ? `<div class="item-note">${esc(item.note)}</div>` : '';
 
-      return `<div class="item-card open">`
+      // 1行目：商品名（左）・金額（右）・削除（右端）。その下にだれの分か
+      return `<article class="item-card open">`
         + `<div class="item-top">`
-        +   `<div>`
-        +     nameHtml
-        +     noteHtml
-        +     badgeHtml
-        +   `</div>`
+        +   `<div class="item-head">${nameHtml}${noteHtml}</div>`
+        +   `<div class="item-price">${badgeHtml}</div>`
+        +   `<button class="btn-del" onclick="event.stopPropagation();deleteItem(${item.id})" aria-label="${esc(item.name)}を削除" title="削除">`
+        +     `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`
+        +   `</button>`
         + `</div>`
-        + `<div class="item-controls" onclick="event.stopPropagation()">${controls}<div class="split-note">${hint(item)}</div><div class="item-del-row"><button class="btn-del" onclick="event.stopPropagation();deleteItem(${item.id})" title="削除">&times;</button></div></div>`
-        + `</div>`;
+        + `<div class="item-controls" onclick="event.stopPropagation()">${controls}<p class="split-note">${hint(item)}</p></div>`
+        + `</article>`;
     }).join('');
 
     // 編集モード中はinputにフォーカスを当てる
@@ -4566,6 +4981,14 @@ ${text}`;
     const ths = MEMBERS.map(m => `<th class="${m.hcl}">${esc(m.label)}</th>`).join('');
     const fts = MEMBERS.map(m => `<td class="${m.fcl}">¥${totals[m.key].toLocaleString()}</td>`).join('');
 
+    // 上に固定した「ひとりずつの合計」。割り当てながら金額の変化が見える
+    $('mainTally').innerHTML = MEMBERS.map(m =>
+      `<div class="tally-chip ${m.box}"><span class="tally-name">${esc(m.label)}</span><span class="tally-yen">¥${totals[m.key].toLocaleString()}</span></div>`
+    ).join('');
+    $('mainTally').style.setProperty('--tally-cols', Math.min(MEMBERS.length, 4));
+    $('mainTally').hidden  = false;
+    $('mainCtaBar').hidden = false;
+
     $('resultContent').innerHTML =
       `<div class="totals-grid">${boxes}</div>`
       + `<div class="detail-table-wrap"><table class="detail-table">`
@@ -4586,16 +5009,18 @@ ${text}`;
 
   // 商品を追加フォームの折りたたみ
   let addFormOpen = false;
-  window.toggleAddForm = function() {
+  window.toggleAddForm = function(opts) {
     addFormOpen = !addFormOpen;
     const body    = $('addFormBody');
     const chevron = $('addFormChevron');
     const title   = chevron.closest('.add-form-title');
     body.style.display = addFormOpen ? '' : 'none';
-    chevron.textContent = addFormOpen ? '▲' : '▼';
     title.classList.toggle('open', addFormOpen);
-    if (addFormOpen) $('itemName').focus();
+    title.setAttribute('aria-expanded', addFormOpen ? 'true' : 'false');
+    if (addFormOpen && !(opts && opts.focus === false)) $('itemName').focus();
   };
+  // 割り勘画面の最初の表示（品目がないときの状態）をここで一度作る
+  render();
 
   // 商品を追加 / Enter キーでフォーカス移動
   $('btnAdd').addEventListener('click', addItem);
