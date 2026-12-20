@@ -880,7 +880,9 @@
       column-gap: 8px;
       padding: 10px 6px 4px;
     }
-    .home-avatar-item.is-placeholder { visibility: hidden; }
+    /* 空き枠は普段は場所を取らない。fitHome() が測るときだけ最大人数分の場所を取る */
+    .home-avatar-item.is-placeholder { display: none; visibility: hidden; }
+    #screen-start.fit-measuring .home-avatar-item.is-placeholder { display: flex; }
     .home-avatar-item { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .home-avatar-wrap { position: relative; width: 52px; height: 52px; }
     .home-avatar {
@@ -4562,7 +4564,7 @@ ${text}`;
         '<span class="home-avatar-name">' + esc(m.label) + '</span>' +
       '</div>'
     ).join('') +
-      // 最大人数分の場所を先に取っておき、人数を変えても＋−ボタンや画面の配置が動かないようにする
+      // 最大人数分の空き枠。詰め具合は最大人数のときに合わせて決め、人数を変えても＋−ボタンや上の配置が動かないようにする
       '<div class="home-avatar-item is-placeholder" aria-hidden="true"><div class="home-avatar-wrap"></div><span class="home-avatar-name">&nbsp;</span></div>'
         .repeat(Math.max(0, maxMembers() - memberCount));
     const atPaidMax = memberCount >= PAID_MAX;
@@ -4592,9 +4594,11 @@ ${text}`;
     const card = screen.querySelector('.home-card');
     const bar = screen.querySelector('.home-cta-bar');
     for (let i = 1; i <= HOME_FIT_MAX; i++) screen.classList.remove('fit-' + i);
+    screen.classList.add('fit-measuring');
     for (let level = 1; card.getBoundingClientRect().bottom + 8 > bar.getBoundingClientRect().top && level <= HOME_FIT_MAX; level++) {
       screen.classList.add('fit-' + level);
     }
+    screen.classList.remove('fit-measuring');
   }
   window.addEventListener('resize', fitHome);
   if (window.ResizeObserver) new ResizeObserver(fitHome).observe($('screen-start'));
