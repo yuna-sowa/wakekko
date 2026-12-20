@@ -858,22 +858,22 @@
       border: 0.5px solid rgba(255,255,255,0.95);
       box-shadow: 0 10px 30px rgba(140,70,30,0.10);
     }
-    .home-card-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 4px; }
+    .home-card-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
     .home-card-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
     .home-count { color: #B0552B; font-variant-numeric: tabular-nums; }
     .home-count #stepperCount { font-size: 34px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }
     .home-count-unit { font-size: 15px; font-weight: 600; margin-left: 2px; }
 
+    /* 最大8人を4列×2段で全員見せる（横スクロールにすると5人目以降が隠れる） */
     .home-avatars {
       margin-top: 6px;
-      display: flex;
-      gap: 12px;
-      overflow-x: auto;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      row-gap: 14px;
+      column-gap: 8px;
       padding: 10px 6px 4px;
-      scrollbar-width: none;
     }
-    .home-avatars::-webkit-scrollbar { display: none; }
-    .home-avatar-item { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .home-avatar-item { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .home-avatar-wrap { position: relative; width: 52px; height: 52px; }
     .home-avatar {
       width: 52px; height: 52px;
@@ -925,8 +925,12 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
+    .home-count-wrap { display: flex; align-items: center; gap: 12px; }
+    /* 追加ボタンは人数によって動かないよう見出しの横に固定 */
     .home-avatar-add {
-      width: 52px; height: 52px;
+      position: relative;
+      width: 40px; height: 40px;
+      flex-shrink: 0;
       border-radius: 50%;
       border: 2px dashed #D9B9A6;
       background: rgba(255,255,255,0.5);
@@ -938,10 +942,10 @@
       cursor: pointer;
       transition: transform 100ms ease-out;
     }
+    .home-avatar-add::after { content: ''; position: absolute; inset: -4px; }
     .home-avatar-add:active { transform: scale(0.94); }
     .home-avatar-add.locked { color: #A08C7E; border-color: #E2D6CC; }
     .home-avatar-add:disabled { color: #C9B8AA; border-color: #E2D6CC; cursor: default; transform: none; }
-    .home-avatar-add-label { font-size: 12px; line-height: 17px; color: #7A6353; }
     .home-hint { margin: 2px 4px 0; font-size: 12px; line-height: 17px; color: #7A6353; }
 
     .home-divider { margin: 10px 4px; height: 1px; background: rgba(120,80,50,0.12); }
@@ -2224,7 +2228,10 @@
   <section class="home-card" aria-labelledby="homeWhoTitle">
     <div class="home-card-head">
       <h2 id="homeWhoTitle">だれと割り勘？</h2>
-      <div class="home-count" aria-live="polite"><span id="stepperCount">2</span><span class="home-count-unit">人</span></div>
+      <div class="home-count-wrap">
+        <div class="home-count" aria-live="polite"><span id="stepperCount">2</span><span class="home-count-unit">人</span></div>
+        <button class="home-avatar-add" id="btnAddMember" aria-label="メンバーを追加"></button>
+      </div>
     </div>
     <div class="home-avatars" id="homeAvatars"></div>
     <p class="home-hint">アイコンをタップで名前を変更</p>
@@ -4525,7 +4532,7 @@ ${text}`;
 
   function renderHomeMembers() {
     const canRemove = memberCount > 2;
-    let html = MEMBERS.map((m, i) =>
+    const html = MEMBERS.map((m, i) =>
       '<div class="home-avatar-item">' +
         '<div class="home-avatar-wrap">' +
           '<button class="home-avatar ' + m.box + '" data-edit="' + i + '" aria-label="' + esc(m.label) + 'の名前を変える">' + esc(memberInitial(m.label)) + '</button>' +
@@ -4536,17 +4543,17 @@ ${text}`;
     ).join('');
     const atPaidMax = memberCount >= PAID_MAX;
     const locked = !atPaidMax && memberCount >= maxMembers();
-    html +=
-      '<div class="home-avatar-item">' +
-        '<button class="home-avatar-add' + (locked ? ' locked' : '') + '" id="btnAddMember" aria-label="' + (locked ? 'メンバーを追加（有料版）' : 'メンバーを追加') + '"' + (atPaidMax ? ' disabled' : '') + '>' + (locked ? SVG_LOCK : SVG_PLUS) + '</button>' +
-        '<span class="home-avatar-add-label">追加</span>' +
-      '</div>';
+    const addBtn = $('btnAddMember');
+    addBtn.classList.toggle('locked', locked);
+    addBtn.disabled = atPaidMax;
+    addBtn.setAttribute('aria-label', locked ? 'メンバーを追加（有料版）' : 'メンバーを追加');
+    addBtn.innerHTML = locked ? SVG_LOCK : SVG_PLUS;
     const wrap = $('homeAvatars');
     wrap.innerHTML = html;
     wrap.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => openMemberEdit(Number(btn.dataset.edit))));
     wrap.querySelectorAll('[data-remove]').forEach(btn => btn.addEventListener('click', () => removeMemberSlot(Number(btn.dataset.remove))));
-    $('btnAddMember').addEventListener('click', () => addMemberSlot(null));
   }
+  $('btnAddMember').addEventListener('click', () => addMemberSlot(null));
 
   function renderHomeRecents() {
     const combos = historyMemberCombos();
