@@ -3912,8 +3912,11 @@
     let subtotal = null;
     const mSubtotal = s.match(/"subtotal"\s*:\s*(\d+)/);
     if (mSubtotal) subtotal = Number(mSubtotal[1]) || null;
+    let unassignedDiscount = 0;
+    const mDiscount = s.match(/"unassignedDiscount"\s*:\s*(\d+)/);
+    if (mDiscount) unassignedDiscount = Number(mDiscount[1]) || 0;
 
-    return { storeName, totalAmount, subtotal, items };
+    return { storeName, totalAmount, subtotal, unassignedDiscount, items };
   }
 
   // arrStart 位置の '[' から始まる配列について、トップレベルの要素を文字列として切り分ける
@@ -4391,14 +4394,19 @@ ${text}`;
    *   - 商品合計が合計と一致 → 正常（内税で小計が税抜表示等のケース）
    *   - 合計が小計より小さい → 小計後の値引き・ポイント利用等が考えられ
    *     単純照合できないため警告しない
+   *   - 商品合計 − どの商品にも付けなかった値引き ＝ 小計 → 正常
+   *     （小計の前に「割引 -41」のような全体の値引きがある形式。値引きは
+   *     商品に紐づけず、合計との差額として按分する）
    * 上記以外（合計≧小計で、商品合計が小計とも合計とも一致しない）場合のみ
    * 不一致として警告する。
    */
-  function checkSubtotalMismatch(items, subtotal, totalAmount) {
+  function checkSubtotalMismatch(items, subtotal, totalAmount, unassignedDiscount = 0) {
     const sum = (items ?? []).reduce((a, it) => a + (Number(it.price) || 0), 0);
     if (!(totalAmount > 0)) return { mismatch: false, sum };
     if (subtotal > 0) {
       if (sum === subtotal || sum === totalAmount) return { mismatch: false, sum };
+      // 値引きが商品合計の半分を超えるのは読み違いとみなし、照合に使わない
+      if (unassignedDiscount > 0 && unassignedDiscount < sum / 2 && sum - unassignedDiscount === subtotal) return { mismatch: false, sum };
       if (totalAmount < subtotal) return { mismatch: false, sum };
       return { mismatch: true, sum };
     }
@@ -4468,6 +4476,7 @@ ${multiPhotoNote}
 - storeName: レシートに印字された店名をそのまま。店名が読み取れない・文字化けしている場合は空文字にすること。商品名・メニュー内容・住所・電話番号などから店名を推測してはいけない（例: 牛丼や豚丼が並んでいても、店名が読めなければ空文字。別のチェーン名を当てはめないこと）
 - totalAmount: 合計金額の数値（¥・カンマなし）
 - subtotal: 「小計」または「小計金額」と印字された行の金額そのものの数値（¥・カンマなし）。「（外税8%対象額 ¥6,577）」「（外税10%対象額 ¥638）」「外税額 8% ¥526」「内税小計 ¥6,137」「（10%対象 ¥5,498）」「（8%対象 ¥639）」のような税率区分ごとの対象額・税額・内訳の行は小計ではないので取り違えないこと（例: 「小計 ¥7,215」の下に税率区分の内訳が続く形式では 7215 が subtotal。「小計金額 ¥6,137」の下に「内税小計」「合計」「（10%対象 …）」が続く形式では 6137 が subtotal）。小計が印字されていない・読み取れない場合は null。小計の後に値引き・クーポン・ポイント利用の行がある場合も、照合に使えないため null とすること
+- unassignedDiscount: 特定の商品に対応しないため、どの商品の price にも反映しなかった値引き（「割引」「値引」「ポイント値引」「クーポン」など、小計より前に印字されたもの）の合計額。正の整数（¥・カンマ・マイナスなし）。レシートに印字された値引き額をそのまま足すこと。そのような値引きがなければ 0。商品の price に反映した値引きはここに含めない。小計と合わせるために数字を作ってはいけない
 - items: 商品リスト
   - name: 商品名（記号・コード類を除いた読みやすい名前）
   - price: 割引・クーポン適用後の正の整数
@@ -4585,7 +4594,7 @@ ${multiPhotoNote}
 - 個数が1または不明な場合は quantity と unitPrice は省略する
 
 ## 返答形式（JSONのみ、余分なテキストなし）
-{"storeName":"","totalAmount":0,"subtotal":null,"items":[{"name":"","price":0,"quantity":3,"unitPrice":1500}]}
+{"storeName":"","totalAmount":0,"subtotal":null,"unassignedDiscount":0,"items":[{"name":"","price":0,"quantity":3,"unitPrice":1500}]}
 - 説明文やコードフェンス（\`\`\`）は付けず、JSONだけを返すこと
 - 商品名に " （二重引用符）や改行を含めないこと
 
@@ -4606,6 +4615,7 @@ ${text}`;
     }
     const totalAmount = Number(parsed.totalAmount) || 0;
     const subtotal    = Number(parsed.subtotal) > 0 ? Number(parsed.subtotal) : null;
+    const unassignedDiscount = Math.max(0, Math.round(Number(parsed.unassignedDiscount) || 0));
     const items = (parsed.items ?? [])
         .map(it => {
           const quantity  = Number(it.quantity)  || 1;
@@ -4633,7 +4643,7 @@ ${text}`;
         })
         .filter(it => it.name && it.price > 0);
     // 小計との照合（割引の反映漏れ等を拾う。判断が曖昧な形式では警告しない）
-    const subtotalCheck = checkSubtotalMismatch(items, subtotal, totalAmount);
+    const subtotalCheck = checkSubtotalMismatch(items, subtotal, totalAmount, unassignedDiscount);
     return {
       storeName: String(parsed.storeName ?? '').trim(),
       totalAmount,
