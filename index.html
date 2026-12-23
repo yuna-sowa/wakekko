@@ -3754,7 +3754,7 @@
         ocrParsed.innerHTML     = '<div class="ocr-empty">商品と金額を自動検出できませんでした。<br>手動で入力してください。</div>';
         btnGoMain.textContent   = '手動で入力する →';
         btnGoMain.style.display = 'block';
-        btnGoMain.onclick       = () => showScreen('screen-main');
+        btnGoMain.onclick       = startManualEntry;
       }
     } catch (err) {
       ocrText.style.display = 'block';
@@ -3765,12 +3765,22 @@
       if (isNetworkError(err)) {
         btnGoMain.textContent   = '手動で入力する →';
         btnGoMain.style.display = 'block';
-        btnGoMain.onclick       = () => showScreen('screen-main');
+        btnGoMain.onclick       = startManualEntry;
       }
     } finally {
       btnAnalyze.disabled    = false;
       btnAnalyze.textContent = '再解析する';
     }
+  }
+
+  // 読み取れなかったときの「手動で入力する」。前に読み込んだレシートの品目が残らないよう、空の状態から始める
+  function startManualEntry() {
+    clearUndo();
+    items.length = 0;
+    receiptTotal = 0;
+    editingState = null;
+    render();
+    showScreen('screen-main');
   }
 
   // 圏外などで通信そのものができなかったときの案内（英語の「Failed to fetch」をそのまま見せない）
