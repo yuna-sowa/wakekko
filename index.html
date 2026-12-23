@@ -44,7 +44,10 @@
       --m-g: #F59BE0;  --m-g-soft: #FEEEF9;  --m-g-ink: #A23388;
     }
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { overflow-x: clip; }
+    /* 横に少しでもはみ出して左右に揺れないように。clip に未対応の古い iOS では html の hidden が効く
+       （body に hidden を付けると上の帯の sticky が効かなくなるので付けない） */
+    html { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
+    body { overflow-x: clip; }
     :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -670,6 +673,8 @@
        :where(#screen-main) で包み、ほかの画面と共有しているクラス（.pill / .total-box など）には効かせない。
        :where は詳細度を足さないので、メンバー色の選択中スタイル（.pill input:checked + label.cl-*）はそのまま勝つ */
     #screen-main {
+      max-width: 100vw;
+      overflow-x: clip;
       background: var(--color-paper);
       color: var(--color-ink);
       min-height: 100vh;
@@ -3712,6 +3717,7 @@
           clearUndo();
           saveToHistory(currentParsedResult);
           items.length = 0; // 既存データをクリアしてOCR結果のみ反映
+          closeAddForm();
           receiptTotal = currentParsedResult.totalAmount || 0;
           currentParsedResult.items.forEach(it => {
             const checked = {};
@@ -4878,11 +4884,21 @@ ${text}`;
     return `${sel.map(m => m.label).join(' + ')} で <b>${sel.length}人割り</b>`;
   }
 
+  // 上に固定した「ひとりずつの合計」。割り当てながら金額の変化が見える
+  function renderTally(totals) {
+    $('mainTally').innerHTML = MEMBERS.map(m =>
+      `<div class="tally-chip ${m.box}"><span class="tally-name">${esc(m.label)}</span><span class="tally-yen">¥${(totals[m.key] || 0).toLocaleString()}</span></div>`
+    ).join('');
+    $('mainTally').style.setProperty('--tally-cols', Math.min(MEMBERS.length, 4));
+    $('mainTally').hidden = false;
+  }
+
   function render() {
     if (items.length === 0) {
       $('itemList').innerHTML      = '<div class="empty-msg">商品を追加すると、ここに一覧が表示されます</div>';
       $('resultContent').innerHTML = '<div class="result-empty">商品を追加するとここに結果が表示されます</div>';
-      $('mainTally').hidden  = true;
+      // 品目がなくても、上の帯にひとりずつの合計（¥0）は出しておく（手で追加したときに画面の形が変わらないように）
+      renderTally(Object.fromEntries(MEMBERS.map(m => [m.key, 0])));
       $('mainCtaBar').hidden = true;
       // 品目がないときは、空の結果カードは出さず、追加フォームを開いておく（ここでできることはそれだけなので）
       $('resultCard').hidden = true;
@@ -5046,12 +5062,7 @@ ${text}`;
     const ths = MEMBERS.map(m => `<th class="${m.hcl}">${esc(m.label)}</th>`).join('');
     const fts = MEMBERS.map(m => `<td class="${m.fcl}">¥${totals[m.key].toLocaleString()}</td>`).join('');
 
-    // 上に固定した「ひとりずつの合計」。割り当てながら金額の変化が見える
-    $('mainTally').innerHTML = MEMBERS.map(m =>
-      `<div class="tally-chip ${m.box}"><span class="tally-name">${esc(m.label)}</span><span class="tally-yen">¥${totals[m.key].toLocaleString()}</span></div>`
-    ).join('');
-    $('mainTally').style.setProperty('--tally-cols', Math.min(MEMBERS.length, 4));
-    $('mainTally').hidden  = false;
+    renderTally(totals);
     $('mainCtaBar').hidden = false;
 
     $('resultContent').innerHTML =
@@ -5088,6 +5099,8 @@ ${text}`;
     title.setAttribute('aria-expanded', addFormOpen ? 'true' : 'false');
     if (addFormOpen && !(opts && opts.focus === false)) $('itemName').focus();
   };
+  // レシートや履歴で品目を入れ直すときは閉じる（前に手で追加して開いたままでも）
+  function closeAddForm() { if (addFormOpen) toggleAddForm({ focus: false }); }
   // 割り勘画面の最初の表示（品目がないときの状態）をここで一度作る
   render();
 
@@ -5540,6 +5553,7 @@ ${text}`;
     const entry = loadHistory()[idx];
     if (!entry) return;
     items.length = 0;
+    closeAddForm();
     receiptTotal = entry.totalAmount || 0;
     entry.items.forEach(it => {
       const checked = {}, qty = {};
