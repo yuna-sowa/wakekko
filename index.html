@@ -1495,6 +1495,8 @@
     .member-edit-sub { margin: 14px 0 0; font-size: 13px; line-height: 18px; font-weight: 600; color: #7A6353; }
     .member-edit-suggest { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; min-height: 44px; }
     .member-edit-suggest .home-recent-chip { border: 1px solid #EADCD2; background: #FFFFFF; box-shadow: none; }
+    .member-edit-keep { margin-top: 12px; display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; font-weight: 600; color: #2B211B; cursor: pointer; }
+    .member-edit-keep input { width: 22px; height: 22px; margin: 0; accent-color: #B0552B; flex-shrink: 0; }
     .member-edit-none { margin: 0; font-size: 13px; line-height: 44px; color: #7A6353; }
     .member-edit-actions { margin-top: 18px; display: flex; gap: 10px; }
     .member-edit-cancel, .member-edit-save {
@@ -3213,6 +3215,14 @@
   }
   applyMemberNames();
   const DEFAULT_MEMBER_LABELS = { me: '自分', a: 'Aさん', b: 'Bさん', c: 'Cさん', d: 'Dさん', e: 'Eさん', f: 'Fさん', g: 'Gさん' };
+  // 「自分」の名前だけは毎回同じ人なので別に保存し、次に開いたときも出す
+  const MY_NAME_KEY = 'wakekko_my_name';
+  function loadMyName() { return (localStorage.getItem(MY_NAME_KEY) || '').trim(); }
+  function saveMyName(name) {
+    const v = (name || '').trim();
+    if (v && v !== DEFAULT_MEMBER_LABELS.me) localStorage.setItem(MY_NAME_KEY, v);
+    else localStorage.removeItem(MY_NAME_KEY);
+  }
   function saveMemberNames(names) {
     localStorage.setItem(MEMBER_NAMES_KEY, JSON.stringify(names));
     ALL_MEMBERS.forEach(m => { m.label = names[m.key] || DEFAULT_MEMBER_LABELS[m.key]; });
@@ -3236,8 +3246,8 @@
   }
 
   // ホーム画面の初期表示は毎回2人・名前は空白（前回のメンバーを引きずらない。
-  // 同じメンバーで割りたいときは「履歴のメンバーから選ぶ」を使う）
-  saveMemberNames({});
+  // 同じメンバーで割りたいときは「履歴のメンバーから選ぶ」を使う）。「自分」の名前だけは保存した名前を出す
+  saveMemberNames(loadMyName() ? { me: loadMyName() } : {});
   let memberCount = 2;
   let MEMBERS = ALL_MEMBERS.slice(0, memberCount);
 
@@ -5097,6 +5107,8 @@ ${text}`;
       const label = (m.label || '').trim();
       if (label && !ALL_DEFAULT_LABELS.includes(label)) names[list[i].key] = label;
     });
+    // 履歴で自分が「自分」のままなら、いつもの名前を使う
+    if (!names.me && loadMyName()) names.me = loadMyName();
     // 中身の人が入れ替わった枠は、品目の割り当てを引き継がない
     const before = new Map(MEMBERS.map(m => [m.key, m.label]));
     const changed = ALL_MEMBERS
@@ -5137,7 +5149,8 @@ ${text}`;
   }
   // 履歴に出てくる人（新しい順・重複なし）。「自分」「Aさん」などの初期の名前は除く
   function historyPeople() {
-    const seen = new Set();
+    const my = loadMyName();
+    const seen = new Set(my ? [my] : []);
     const people = [];
     loadHistory().forEach(entry => {
       (entry.members || []).forEach(m => {
@@ -5286,15 +5299,17 @@ ${text}`;
   function openMemberEdit(index) {
     const m = MEMBERS[index];
     if (!m) return;
+    const isMe = m.key === 'me';
     const custom = loadMemberNames()[m.key] || '';
     const sheet = $('memberEditSheet');
     sheet.innerHTML =
       '<div class="picker-sheet" role="dialog" aria-labelledby="memberEditTitle">' +
         '<div class="member-edit-head">' +
           '<span class="home-avatar ' + m.box + '" id="memberEditAvatar" aria-hidden="true">' + esc(memberInitial(m.label)) + '</span>' +
-          '<h3 class="member-edit-title" id="memberEditTitle">名前を変える</h3>' +
+          '<h3 class="member-edit-title" id="memberEditTitle">' + (isMe ? '自分の名前' : '名前を変える') + '</h3>' +
         '</div>' +
         '<input class="member-edit-input" id="memberEditInput" maxlength="10" aria-label="名前" placeholder="' + esc(DEFAULT_MEMBER_LABELS[m.key]) + '" value="' + esc(custom) + '">' +
+        (isMe ? '<label class="member-edit-keep"><input type="checkbox" id="memberEditKeep" checked>いつもこの名前で始める</label>' : '') +
         '<p class="member-edit-sub" id="memberEditSub"></p>' +
         '<div class="member-edit-suggest" id="memberEditSuggest"></div>' +
         '<div class="member-edit-actions">' +
@@ -5309,6 +5324,8 @@ ${text}`;
       const names = loadMemberNames();
       const v = (label || '').trim();
       if (v && v !== DEFAULT_MEMBER_LABELS[m.key]) names[m.key] = v; else delete names[m.key];
+      // 自分は「いつもこの名前で始める」のときだけ次回用に保存する（外したら今回だけ）
+      if (isMe && $('memberEditKeep').checked) saveMyName(v);
       close();
       setMembers(MEMBERS, names);
     };
@@ -5316,8 +5333,19 @@ ${text}`;
     const renderSuggest = () => {
       const q = input.value.trim();
       $('memberEditAvatar').textContent = memberInitial(q || m.label);
-      const list = historyPeople().filter(p => !others.includes(p) && (!q || p.includes(q))).slice(0, 4);
-      $('memberEditSub').textContent = list.length ? (q ? '候補' : '最近の人から選ぶ') : '';
+      // 自分の名前をいつもの名前にするときは、ほかの人の候補は出さずにそのことだけ伝える
+      const keep = isMe && $('memberEditKeep').checked;
+      if (keep) {
+        $('memberEditSub').textContent = '次に開いたときもこの名前で始まります';
+        $('memberEditSuggest').innerHTML = '';
+        $('memberEditSuggest').style.minHeight = '0';
+        return;
+      }
+      // 今回だけ自分を別の人にするときは、いつもの名前も候補の先頭に出す（戻しやすいように）
+      const my = isMe ? loadMyName() : '';
+      const people = (my ? [my] : []).concat(historyPeople());
+      const list = people.filter(p => !others.includes(p) && (!q || p.includes(q))).slice(0, 4);
+      $('memberEditSub').textContent = list.length ? (q ? '候補' : '最近の人から選ぶ') : (isMe ? '今回だけこの名前にします' : '');
       const box = $('memberEditSuggest');
       if (list.length === 0) {
         box.innerHTML = q ? '<p class="member-edit-none">新しい名前として追加されます</p>' : '';
@@ -5336,6 +5364,7 @@ ${text}`;
     };
     renderSuggest();
     input.addEventListener('input', renderSuggest);
+    if (isMe) $('memberEditKeep').addEventListener('change', renderSuggest);
     input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); commit(input.value); } });
     $('memberEditSave').addEventListener('click', () => commit(input.value));
     $('memberEditCancel').addEventListener('click', close);
