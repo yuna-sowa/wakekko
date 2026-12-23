@@ -57,7 +57,6 @@
       font-family: 'Zen Maru Gothic', 'Hiragino Kaku Gothic ProN', sans-serif;
       background: linear-gradient(170deg, #FDF6EE 0%, #FAF0E6 45%, #F5E8DC 100%);
       color: #333333;
-      min-height: 100vh;
       line-height: 1.75;
     }
 
@@ -2736,6 +2735,19 @@
       padding: 12px 0;
       letter-spacing: 0.5px;
     }
+
+    /* ホーム以外の画面も、ホームと同じく見えている範囲に固定し、画面の中だけでスクロールする。
+       ページ全体をスクロールさせると、iOS の 100vh（ツールバー分だけ縦長）で中身が少なくても上下に動き、
+       横もわずかに揺れるため。中身が画面に収まるときは動かない */
+    #screen-upload, #screen-main, #screen-history, #screen-history-detail, #screen-settings {
+      position: fixed;
+      inset: 0;
+      min-height: 0;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: none;
+      -webkit-overflow-scrolling: touch;
+    }
   </style>
 </head>
 <body>
@@ -3304,6 +3316,8 @@
     });
     const target = $(id);
     if (target) target.style.display = ['screen-start', 'screen-upload', 'screen-camera', 'screen-history', 'screen-history-detail', 'screen-settings'].includes(id) ? 'flex' : 'block';
+    // 各画面は画面の中でスクロールするので、その画面のスクロール位置を先頭に戻す
+    if (target) target.scrollTop = 0;
     window.scrollTo(0, 0);
   }
 
