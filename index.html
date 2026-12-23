@@ -3913,7 +3913,7 @@
     const mSubtotal = s.match(/"subtotal"\s*:\s*(\d+)/);
     if (mSubtotal) subtotal = Number(mSubtotal[1]) || null;
     let unassignedDiscount = 0;
-    const mDiscount = s.match(/"unassignedDiscount"\s*:\s*(\d+)/);
+    const mDiscount = s.match(/"unassignedDiscount"\s*:\s*-?(\d+)/);
     if (mDiscount) unassignedDiscount = Number(mDiscount[1]) || 0;
 
     return { storeName, totalAmount, subtotal, unassignedDiscount, items };
@@ -4383,6 +4383,25 @@ ${text}`;
     };
   }
 
+  // OCR テキストに印字されたマイナス金額（値引きの行）を拾う。「-41」「−41」「▲41」「-¥41」など。
+  // 電話番号や日付（03-1234-5678、2026-12-23）の「-1234」を拾わないよう、直前が数字のものは除く
+  function findPrintedMinusAmounts(text) {
+    const out = [];
+    const re = /(^|[^\d,])[-−－▲△]\s*[¥￥]?\s*(\d{1,3}(?:,\d{3})+|\d+)(?![\d,]*[-−－])/g;
+    let m;
+    while ((m = re.exec(String(text || ''))) !== null) {
+      const v = Number(m[2].replace(/,/g, ''));
+      if (v > 0) out.push(v);
+    }
+    // 「41-」のように後ろにマイナスが付く印字
+    const reTail = /(^|[^\d,\-−－])(\d{1,3}(?:,\d{3})+|\d+)\s*[-−－](?![\d])/g;
+    while ((m = reTail.exec(String(text || ''))) !== null) {
+      const v = Number(m[2].replace(/,/g, ''));
+      if (v > 0) out.push(v);
+    }
+    return out;
+  }
+
   /**
    * 汎用フロー用：抽出した商品合計（値引き適用後）とレシート印字の小計を照合する。
    * 外税レシートでは差額（合計−商品合計）の大半が消費税になるため、割引の
@@ -4400,13 +4419,20 @@ ${text}`;
    * 上記以外（合計≧小計で、商品合計が小計とも合計とも一致しない）場合のみ
    * 不一致として警告する。
    */
-  function checkSubtotalMismatch(items, subtotal, totalAmount, unassignedDiscount = 0) {
+  function checkSubtotalMismatch(items, subtotal, totalAmount, unassignedDiscount = 0, ocrText = '') {
     const sum = (items ?? []).reduce((a, it) => a + (Number(it.price) || 0), 0);
     if (!(totalAmount > 0)) return { mismatch: false, sum };
     if (subtotal > 0) {
       if (sum === subtotal || sum === totalAmount) return { mismatch: false, sum };
-      // 値引きが商品合計の半分を超えるのは読み違いとみなし、照合に使わない
-      if (unassignedDiscount > 0 && unassignedDiscount < sum / 2 && sum - unassignedDiscount === subtotal) return { mismatch: false, sum };
+      // 商品合計が小計より多い分が、どの商品にも付けなかった値引きで説明できれば一致とみなす。
+      // AI の unassignedDiscount に加え、OCR テキストに印字されたマイナス金額（-41・▲41 など）でも照合する
+      // （AI がこの欄を返さないことがあるため）。値引きが商品合計の半分を超えるのは読み違いとみなす
+      const over = sum - subtotal;
+      if (over > 0 && over < sum / 2) {
+        const printed = findPrintedMinusAmounts(ocrText);
+        const printedSum = printed.reduce((a, v) => a + v, 0);
+        if (over === unassignedDiscount || printed.includes(over) || over === printedSum) return { mismatch: false, sum };
+      }
       if (totalAmount < subtotal) return { mismatch: false, sum };
       return { mismatch: true, sum };
     }
@@ -4615,7 +4641,9 @@ ${text}`;
     }
     const totalAmount = Number(parsed.totalAmount) || 0;
     const subtotal    = Number(parsed.subtotal) > 0 ? Number(parsed.subtotal) : null;
-    const unassignedDiscount = Math.max(0, Math.round(Number(parsed.unassignedDiscount) || 0));
+    // AI が「-41」のようにマイナスで返すこともあるので絶対値にする
+    const unassignedDiscount = Math.abs(Math.round(Number(parsed.unassignedDiscount) || 0));
+    console.log('[OCR] AIの読み取り結果:', parsed);
     const items = (parsed.items ?? [])
         .map(it => {
           const quantity  = Number(it.quantity)  || 1;
@@ -4643,7 +4671,7 @@ ${text}`;
         })
         .filter(it => it.name && it.price > 0);
     // 小計との照合（割引の反映漏れ等を拾う。判断が曖昧な形式では警告しない）
-    const subtotalCheck = checkSubtotalMismatch(items, subtotal, totalAmount, unassignedDiscount);
+    const subtotalCheck = checkSubtotalMismatch(items, subtotal, totalAmount, unassignedDiscount, text);
     return {
       storeName: String(parsed.storeName ?? '').trim(),
       totalAmount,
