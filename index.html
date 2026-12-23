@@ -930,8 +930,17 @@
     }
     :where(#screen-main) .qty-mode-btn:hover { background: var(--color-accent-wash); }
 
-    /* 商品を追加（下にたたんで置く） */
-    :where(#screen-main) .add-card { padding: 4px 8px; }
+    /* 商品を追加（下にたたんで置く）。商品カードと見分けられるよう、閉じているときは白いカードにせず枠だけのボタンにする
+       （点線は「みんなで割る」で使っているので、こちらは実線） */
+    :where(#screen-main) .add-card {
+      padding: 0 8px;
+      background: transparent;
+      box-shadow: none;
+      border: 1.5px solid var(--color-rule-strong);
+      transition: background-color var(--dur-micro) ease-out;
+    }
+    :where(#screen-main) .add-card:not(.open):hover { background: var(--color-accent-wash); }
+    :where(#screen-main) .add-card.open { padding: 4px 8px; background: var(--color-surface); border-color: var(--color-rule); }
     :where(#screen-main) .add-form-title,
     :where(#screen-main) .add-form-title.open {
       width: 100%;
@@ -943,12 +952,15 @@
       font-family: inherit;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: center;
+      gap: 6px;
       color: var(--color-accent);
       font-size: 16px;
       cursor: pointer;
     }
+    :where(#screen-main) .add-form-title.open { justify-content: space-between; }
     :where(#screen-main) .add-form-label { display: inline-flex; align-items: center; gap: 8px; }
+    :where(#screen-main) .add-form-title:not(.open) #addFormChevron { display: none; }
     :where(#screen-main) #addFormChevron { color: var(--color-faint); display: flex; transition: transform var(--dur-short) var(--ease-out); }
     :where(#screen-main) .add-form-title.open #addFormChevron { transform: rotate(180deg); }
     :where(#screen-main) #addFormBody { padding: 4px 8px 12px; }
@@ -4629,6 +4641,7 @@ ${text}`;
     if (isNaN(price) || price < 0) { $('itemPrice').focus(); return; }
 
     pushUndo();
+    addFormAuto = false; // 手で追加している最中は、続けて入れられるよう開いたままにする
     const checked = {};
     MEMBERS.forEach(m => (checked[m.key] = false));
     const newId = nextItemId++;
@@ -4874,9 +4887,11 @@ ${text}`;
       // 品目がないときは、空の結果カードは出さず、追加フォームを開いておく（ここでできることはそれだけなので）
       $('resultCard').hidden = true;
       const addTitle = document.querySelector('#screen-main .add-form-title');
-      if (!addTitle.classList.contains('open')) toggleAddForm({ focus: false });
+      if (!addTitle.classList.contains('open')) { toggleAddForm({ focus: false }); addFormAuto = true; }
       return;
     }
+    // レシートから品目が入ったら、自動で開いていた追加フォームは閉じる（手で追加することはあまりないので）
+    if (addFormAuto && addFormOpen) toggleAddForm();
     $('resultCard').hidden = false;
 
     $('itemList').innerHTML = items.map(item => {
@@ -5059,6 +5074,8 @@ ${text}`;
 
   // 商品を追加フォームの折りたたみ
   let addFormOpen = false;
+  // 品目がないときに自動で開いたかどうか。自動で開いたままなら、品目が入った時点で閉じる
+  let addFormAuto = false;
   window.toggleAddForm = function(opts) {
     addFormOpen = !addFormOpen;
     const body    = $('addFormBody');
@@ -5066,6 +5083,8 @@ ${text}`;
     const title   = chevron.closest('.add-form-title');
     body.style.display = addFormOpen ? '' : 'none';
     title.classList.toggle('open', addFormOpen);
+    title.closest('.add-card').classList.toggle('open', addFormOpen);
+    addFormAuto = false;
     title.setAttribute('aria-expanded', addFormOpen ? 'true' : 'false');
     if (addFormOpen && !(opts && opts.focus === false)) $('itemName').focus();
   };
